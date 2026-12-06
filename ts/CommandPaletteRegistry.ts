@@ -54,7 +54,15 @@ export class PaletteCommand {
     }
 
     searchText(): string {
-        return (this.label + " " + this.category + " " + this.keywords).toLowerCase();
+        // Match both the English source strings and their localized forms: the
+        // UI renders Locale.LS(label)/Locale.LS(hint), so a Spanish user typing
+        // "deshacer" must find "Undo" just as "undo" does.
+        return CommandPaletteRegistry.foldSearchText(
+            this.label + " " + Locale.LS(this.label) + " " +
+            this.category + " " + Locale.LS(this.category) + " " +
+            (this.hint ? this.hint + " " + Locale.LS(this.hint) + " " : "") +
+            this.keywords
+        );
     }
 }
 
@@ -83,11 +91,24 @@ export class CommandPaletteRegistry {
         "DragAll", "DragRow", "DragColumn", "DragSelected", "DragPost", "Select",
     ]);
 
+    // Lowercases and strips combining diacritics one code point at a time so
+    // "rele" matches "Relé" (and "potenciometro" matches "potenciómetro").
+    // Folding per code point keeps the result the same length as the input,
+    // which lets highlightMatch() reuse indices into the original label.
+    static foldSearchText(s: string): string {
+        let out = "";
+        for (const ch of s.toLowerCase()) {
+            const stripped = ch.normalize("NFD").replace(/\p{M}/gu, "");
+            out += stripped.length > 0 ? stripped : ch;
+        }
+        return out;
+    }
+
     // Component-only search for the menu-bar field. Same idea as the palette, but
     // scored against label + keywords only (the category text would otherwise make
     // short queries match half the menu) and with a density floor for fuzzy hits.
     static searchComponents(query: string, maxResults: number): PaletteCommand[] {
-        const q = query.toLowerCase().trim();
+        const q = CommandPaletteRegistry.foldSearchText(query.trim());
         if (q.length === 0)
             return [];
         const scored: ScoredCommand[] = [];
@@ -95,7 +116,7 @@ export class CommandPaletteRegistry {
             // Keywords first: they hold the English source label, so an English
             // query outranks a localized label that merely contains the word
             // (e.g. "resistor" vs. German "Fotoresistor hinzufügen").
-            const target = (cmd.keywords + " " + cmd.label).toLowerCase();
+            const target = CommandPaletteRegistry.foldSearchText(cmd.keywords + " " + cmd.label + " " + Locale.LS(cmd.label));
             const idx = target.indexOf(q);
             let score = 0;
             if (idx >= 0) {
@@ -103,7 +124,7 @@ export class CommandPaletteRegistry {
                 // A standalone word should beat a longer word that merely
                 // starts with the query ("gnd" vs. "GND output", "vcc" vs.
                 // the VCCS class name).
-                const isWord = (i: number) => i < 0 || i >= target.length || !/[a-z0-9äöüß]/.test(target.charAt(i));
+                const isWord = (i: number) => i < 0 || i >= target.length || !/[\p{L}\p{N}]/u.test(target.charAt(i));
                 if (isWord(idx - 1) && isWord(idx + q.length))
                     score += 200;
             } else {
@@ -168,10 +189,12 @@ export class CommandPaletteRegistry {
             const item = ui.mainMenuItems[i];
             const cls = ui.mainMenuItemNames[i];
             const name = item.getLabel();
-            const label = name;
-            // Index the English source label too: the menu label is localized,
-            // so without it "resistor" would stop matching in a German UI.
+            // Keep the English source label when we have it (same convention as
+            // add()/addToggle()); the UI renders Locale.LS(cmd.label) and
+            // searchText()/searchComponents() index both forms. Subcircuits have
+            // no catalog key ("Add <name>"), so their pre-localized name is kept.
             const englishLabel = (m.elementLabels != null) ? m.elementLabels.get(cls) : null;
+            const label = englishLabel ?? name;
             // Abbreviations the label doesn't contain ("opv", "elko", "trafo")
             // are language data too, so they live in the locale files as
             // "search:<ElmClass>" entries instead of a table in code. They go
@@ -372,7 +395,7 @@ export class CommandPaletteRegistry {
     }
 
     static search(query: string, maxResults: number): PaletteCommand[] {
-        const q = query.toLowerCase().trim();
+        const q = CommandPaletteRegistry.foldSearchText(query.trim());
         const scored: ScoredCommand[] = [];
         for (const cmd of CommandPaletteRegistry.commands) {
             const score = CommandPaletteRegistry.fuzzyScore(q, cmd);
@@ -412,8 +435,8 @@ export class CommandPaletteRegistry {
     static highlightMatch(label: string, query: string): string {
         if (query == null || query.trim().length === 0)
             return CommandPaletteRegistry.escapeHtml(label);
-        const q = query.toLowerCase().trim();
-        const lower = label.toLowerCase();
+        const q = CommandPaletteRegistry.foldSearchText(query.trim());
+        const lower = CommandPaletteRegistry.foldSearchText(label);
         const idx = lower.indexOf(q);
         if (idx >= 0) {
             return CommandPaletteRegistry.escapeHtml(label.substring(0, idx))
@@ -424,7 +447,7 @@ export class CommandPaletteRegistry {
         let qi = 0;
         for (let i = 0; i < label.length; i++) {
             const c = label.charAt(i);
-            if (qi < q.length && c.toLowerCase() === q.charAt(qi)) {
+            if (qi < q.length && lower.charAt(i) === q.charAt(qi)) {
                 sb += "<b>" + CommandPaletteRegistry.escapeHtml(c) + "</b>";
                 qi++;
             } else {

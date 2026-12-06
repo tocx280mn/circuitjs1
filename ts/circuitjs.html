@@ -1,15 +1,21 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2196f3">
   <title>CircuitJS</title>
-  <link rel="manifest" href="/circuit/manifest.json">
+  <link rel="manifest" href="circuitjs/manifest.json">
+  <link rel="icon" type="image/png" sizes="128x128" href="circuitjs/images/icon128.png">
+  <link rel="apple-touch-icon" href="circuitjs/images/icon512.png">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="circuitjs/font/fontello.css">
+  <!-- Optional Dropbox chooser support (use your own app key when self-hosting).
+       Loaded async so an offline or firewalled network never blocks app startup;
+       ImportFromDropbox.isSupported() only checks window.Dropbox when the dialog opens. -->
+  <script async type="text/javascript" src="https://www.dropbox.com/static/api/2/dropins.js" id="dropboxjs" data-app-key="ckfvh1twq97lcgc"></script>
 </head>
 <body>
-  <!-- Include the next line to allow support for dropbox import/export. You will need your own app key. -->
-  <script type="text/javascript" src="https://www.dropbox.com/static/api/2/dropins.js" id="dropboxjs" data-app-key="ckfvh1twq97lcgc"></script>
   <script type="module" src="/main.ts"></script>
 </body>
 </html>

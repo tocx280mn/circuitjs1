@@ -86,11 +86,11 @@ function serveTestDirs(): Plugin {
 const assetsDir = 'circuitjs'
 
 // After the normal build, copies circuits/, locale/, images/, setuplist.txt,
-// and font/ (the last one nested under ts/public/circuitjs/ already, since
-// it's referenced via hardcoded "circuitjs/font/..." hrefs in circuitjs.html
-// and about.html rather than ModuleBase-relative JS code) from ts/public/
-// into dist/<assetsDir>/, instead of Vite's default publicDir copy to dist
-// root, so they sit alongside the JS/CSS bundle.
+// and everything under ts/public/circuitjs/ (font/, PWA manifest.json and app
+// icons in images/ — referenced via hardcoded "circuitjs/..." hrefs in
+// circuitjs.html and about.html rather than ModuleBase-relative JS code) from
+// ts/public/ into dist/<assetsDir>/, instead of Vite's default publicDir copy
+// to dist root, so they sit alongside the JS/CSS bundle exactly as in dev.
 function copyPublicAssets(): Plugin {
   const tsRoot = path.dirname(fileURLToPath(import.meta.url))
   const publicDir = path.join(tsRoot, 'public')
@@ -102,7 +102,7 @@ function copyPublicAssets(): Plugin {
       for (const name of ['circuits', 'locale', 'images']) {
         fs.cpSync(path.join(publicDir, name), path.join(nested, name), { recursive: true })
       }
-      fs.cpSync(path.join(publicDir, 'circuitjs', 'font'), path.join(nested, 'font'), { recursive: true })
+      fs.cpSync(path.join(publicDir, 'circuitjs'), nested, { recursive: true })
       fs.cpSync(path.join(publicDir, 'setuplist.txt'), path.join(nested, 'setuplist.txt'))
       for (const page of ['iframe.html', 'jsinterface.html', 'circuitjs/about.html']) {
         fs.cpSync(path.join(tsRoot, page), path.join(tsRoot, 'dist', page))
@@ -144,7 +144,14 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
-    open: true
+    open: Boolean(process.env.DISPLAY || process.platform === 'darwin' || process.platform === 'win32') && !process.env.CI,
+    // Vite blocks unknown Host headers by default; allow common cloud dev-container
+    // / preview proxy domains so forwarded ports work out of the box.
+    allowedHosts: ['.e2b.app', '.gitpod.dev', '.app.github.dev', '.githubpreview.dev'],
+  },
+  preview: {
+    host: true,
+    allowedHosts: ['.e2b.app', '.gitpod.dev', '.app.github.dev', '.githubpreview.dev'],
   },
   build: {
     assetsDir,

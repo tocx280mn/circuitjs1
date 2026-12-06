@@ -149,7 +149,12 @@ export class Locale {
                 continue;
             }
             const str1 = line.substring(1, q2);
-            const str2 = line.substring(q2 + 3, line.length - 1);
+            let str2 = line.substring(q2 + 3, line.length - 1);
+            // Catalog-generation tools copied the trailing "~" disambiguator
+            // into some translated values (e.g. "Full Adder~"="Sumador total~").
+            // The "~" is a key suffix, never UI text, so don't display it.
+            if (str1.endsWith("~") && str2.endsWith("~"))
+                str2 = str2.substring(0, str2.length - 1);
             localizationMap.set(str1, str2);
         }
         return localizationMap;

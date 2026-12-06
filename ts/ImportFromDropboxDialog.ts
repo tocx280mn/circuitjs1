@@ -94,11 +94,11 @@ export class ImportFromDropboxDialog extends Dialog {
             la.textContent = Locale.LS("To open a shared Dropbox file from a Dropbox link paste the link below...");
         } else {
             const label = document.createElement("div");
-            label.textContent = "This site, or your browser doesn't support the Dropbox chooser so you can't pick a file from your dropbox account.";
+            label.textContent = Locale.LS("This site, or your browser doesn't support the Dropbox chooser so you can't pick a file from your dropbox account.");
             this.dialogEl.appendChild(label);
 
             la = document.createElement("div");
-            la.textContent = "You can open a shared Dropbox file if you have a link. Paste the Dropbox link below...";
+            la.textContent = Locale.LS("You can open a shared Dropbox file if you have a link. Paste the Dropbox link below...");
             la.style.marginTop = "8px";
         }
         this.dialogEl.appendChild(la);
