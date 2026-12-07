@@ -436,6 +436,7 @@ export class Menus {
         editMenu.addMenuItem(this.selectAllItem, shortcutHtml("select-all", "Select All", Locale.LS(ck + "A")), "edit", "selectAll");
         editMenu.addSeparator();
         editMenu.addCommand(shortcutHtml("search", "Find Component/Command...", "/"),          "edit", "search");
+        editMenu.addCommand(`<div class="menuItemRow"><span>✋&nbsp;${Locale.LS("Pan View (Hand Tool)")}</span><span class="shortcutHint">H</span></div>`, "main", "DragAll");
         editMenu.addCommand(iconHtml("target", Locale.weAreInUS(false) ? "Center Circuit" : "Centre Circuit"), "edit", "centercircuit");
         editMenu.addCommand(shortcutHtml("zoom-11",  "Zoom 100%", "0"), "zoom", "zoom100");
         editMenu.addCommand(shortcutHtml("zoom-in",  "Zoom In",   "+"), "zoom", "zoomin");
@@ -725,7 +726,7 @@ export class Menus {
 
         const otherMenu = new Menu(this.app);
         let mi: any;
-        mi = this.getClassCheckItem(Locale.LS("Drag All"),    "DragAll");    mi.setShortcut(Locale.LS("(Alt-drag)"));      otherMenu.addCheckboxItem(mi);
+        mi = this.getClassCheckItem(Locale.LS("Drag All"),    "DragAll");    mi.setShortcut(Locale.LS("H / Space / Alt-drag")); otherMenu.addCheckboxItem(mi);
         mi = this.getClassCheckItem(Locale.LS("Drag Row"),    "DragRow");    mi.setShortcut(Locale.LS("(A-S-drag)"));      otherMenu.addCheckboxItem(mi);
         mi = this.getClassCheckItem(Locale.LS("Drag Column"), "DragColumn"); mi.setShortcut(this.isMac ? Locale.LS("(A-Cmd-drag)") : Locale.LS("(A-M-drag)")); otherMenu.addCheckboxItem(mi);
         mi = this.getClassCheckItem(Locale.LS("Drag Selected"), "DragSelected"); otherMenu.addCheckboxItem(mi);

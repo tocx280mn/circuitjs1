@@ -57,6 +57,7 @@ const KEY_UP        = 38;
 const KEY_DOWN      = 40;
 const KEY_A = 65, KEY_C = 67, KEY_D = 68, KEY_N = 78;
 const KEY_O = 79, KEY_P = 80, KEY_S = 83, KEY_V = 86;
+const KEY_H = 72;
 const KEY_X = 88, KEY_Y = 89, KEY_Z = 90;
 
 export class Scrollbar {
@@ -695,6 +696,9 @@ export class UIManager {
         this.menus.mouseWheelEditCheckItem.setState(mouseWheelEdit);
 
         this.loadShortcuts();
+        // Default H = Hand/Pan tool unless the user already assigned h or H.
+        if (!this.app.shortcuts.has('h'.charCodeAt(0)) && !this.app.shortcuts.has('H'.charCodeAt(0)))
+            this.app.shortcuts.set('h'.charCodeAt(0), "DragAll");
 
         // add checkbox toggles to layout
         this.layoutPanel.appendChild(topPanelCheckbox);
@@ -1560,10 +1564,15 @@ export class UIManager {
     }
 
     updateToolbar(): void {
+        const modeName = (this.app as any).classToLabelMap?.get(this.mouseModeStr) ?? this.mouseModeStr;
         if (this.mouse.dragElm != null)
             this.toolbar.setModeLabel(Locale.LS("Drag Mouse"));
+        else if (this.mouseModeStr === "DragAll")
+            this.toolbar.setModeLabel(Locale.LS("Mode: ") + modeName + Locale.LS(" — drag to pan · Esc to select"));
+        else if (this.mouseModeStr === "Select")
+            this.toolbar.setModeLabel(Locale.LS("Mode: ") + modeName + Locale.LS(" · Pan: H / Space+drag / Alt / middle btn"));
         else
-            this.toolbar.setModeLabel(Locale.LS("Mode: ") + (this.app as any).classToLabelMap?.get(this.mouseModeStr));
+            this.toolbar.setModeLabel(Locale.LS("Mode: ") + modeName);
         this.toolbar.highlightButton(this.mouseModeStr);
     }
 
@@ -1627,10 +1636,7 @@ export class UIManager {
         this.mouse.mouseMode = mode;
         if (mode !== MouseManager.MODE_SELECT_POSTS)
             this.mouse.clearPostSelection();
-        if (mode === MouseManager.MODE_ADD_ELM)
-            this.setCursorStyle("cursorCross");
-        else
-            this.setCursorStyle("cursorPointer");
+        this.mouse.updatePanCursor();
     }
 
     setCursorStyle(s: string): void {
@@ -1685,6 +1691,7 @@ export class UIManager {
     private registerKeyHandlers(): void {
         document.addEventListener('keydown', (e) => this.onKeyDown(e));
         document.addEventListener('keyup',   (e) => this.onKeyUp(e));
+        window.addEventListener('blur', () => this.mouse.cancelSpacePan());
         document.addEventListener('keypress', (e) => this.onKeyPress(e));
         // (a mouse button pressed or the wheel turned during or between Shift taps means
         // they're not a double tap, so shift-wheel zooming twice doesn't open the palette)
@@ -1810,6 +1817,14 @@ export class UIManager {
             return;
         }
 
+        // Hold Space + drag pans the view from any tool (unless Space is assigned to a switch/shortcut).
+        // A quick Space tap without dragging still falls back to Select on key-up (legacy behavior).
+        if (code === KEY_SPACE && !e.ctrlKey && !e.metaKey && !e.altKey && !this.isSpaceAssigned()) {
+            this.mouse.beginSpacePan();
+            e.preventDefault();
+            return;
+        }
+
         if (this.isReadOnly()) {
             this.handleReadonlyKeyDown(e, code);
             return;
@@ -1918,6 +1933,18 @@ export class UIManager {
             this.keyPressedSinceShiftUp = false;
         }
 
+        if (code === KEY_SPACE && this.mouse.spacePanHeld) {
+            const panned = this.mouse.endSpacePan();
+            if (!panned && !this.dialogIsShowing() && !this.isReadOnly()) {
+                this.setMouseMode(MouseManager.MODE_SELECT);
+                this.mouseModeStr = "Select";
+                this.updateToolbar();
+                this.mouse.tempMouseMode = this.mouse.mouseMode;
+            }
+            e.preventDefault();
+            return;
+        }
+
         if (this.dialogIsShowing())
             return;
 
@@ -2002,7 +2029,7 @@ export class UIManager {
                 this.app.repaint();
             } else if (this.doToolShortcut(cc)) {
                 e.preventDefault();
-            } else if (cc === KEY_SPACE) {
+            } else if (cc === KEY_SPACE && !this.mouse.spacePanHeld) {
                 this.setMouseMode(MouseManager.MODE_SELECT);
                 this.mouseModeStr = "Select";
                 this.updateToolbar();
@@ -2014,6 +2041,19 @@ export class UIManager {
 
     // select the tool (or run the command) assigned to the key with char code cc.
     // returns false if no shortcut is assigned to it.
+    private isSpaceAssigned(): boolean {
+        if (this.app.shortcuts.has(KEY_SPACE))
+            return true;
+        for (const ce of this.elmList)
+            if (ce instanceof SwitchElm && ce.keyShortcut === " ")
+                return true;
+        return false;
+    }
+
+    private static readonly MODE_SHORTCUTS = new Set([
+        "DragAll", "DragRow", "DragColumn", "DragSelected", "DragPost", "SelectPosts", "Select",
+    ]);
+
     doToolShortcut(cc: number): boolean {
         const c = this.app.shortcuts.get(cc);
         if (c == null)
@@ -2021,6 +2061,10 @@ export class UIManager {
         if (c.startsWith("cmd:")) {
             const parts = c.split(":");
             this.app.commands.menuPerformed(parts[1], parts[2]);
+            return true;
+        }
+        if (UIManager.MODE_SHORTCUTS.has(c)) {
+            this.app.commands.menuPerformed("main", c);
             return true;
         }
         this.setMouseMode(MouseManager.MODE_ADD_ELM);
@@ -2032,9 +2076,19 @@ export class UIManager {
     }
 
     private handleReadonlyKeyDown(e: KeyboardEvent, code: number): void {
-        // readonly mode — still allow copying (zoom keys are handled via keypress)
-        if (!(e.ctrlKey || e.metaKey))
+        // readonly mode — still allow panning (H), returning to Select (Esc), copying and zoom
+        if (!(e.ctrlKey || e.metaKey || e.altKey)) {
+            if (code === KEY_H) {
+                if (!this.doToolShortcut(e.shiftKey ? 'H'.charCodeAt(0) : 'h'.charCodeAt(0)))
+                    this.app.commands.menuPerformed("main", "DragAll");
+                e.preventDefault();
+            } else if (code === KEY_ESCAPE) {
+                this.app.commands.menuPerformed("main", "Select");
+                e.preventDefault();
+            }
             return;
+        }
+
         if (code === KEY_C) { this.app.commands.menuPerformed("key", "copy");      e.preventDefault(); }
         if (code === KEY_A) { this.app.commands.menuPerformed("key", "selectAll"); e.preventDefault(); }
     }

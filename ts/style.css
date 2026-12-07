@@ -44,6 +44,15 @@ body, table td, select, button {
     cursor: row-resize;
 }
 
+.cursorGrab {
+    cursor: grab;
+}
+
+.cursorGrabbing {
+    cursor: grabbing;
+    user-select: none;
+}
+
 /* ---- Buttons (from circuitjs.html) ---- */
 
 .topButton {

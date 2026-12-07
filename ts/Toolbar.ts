@@ -58,6 +58,9 @@ export class Toolbar {
         this.element.appendChild(this.createIconButton("clone", "Duplicate", new MyCommand("edit", "duplicate")));
         this.element.appendChild(this.createIconButton("search", "Find Component/Command...", new MyCommand("edit", "search")));
 
+        this.element.appendChild(this.createModeButton(this.selectToolIcon, "Select Tool (Esc)", "Select"));
+        this.element.appendChild(this.createModeButton(this.panHandIcon, "Pan (Hand Tool): drag to move view (H / Space / middle mouse)", "DragAll"));
+        this.element.appendChild(this.createIconButton("target", "Center Circuit", new MyCommand("edit", "centercircuit")));
         this.element.appendChild(this.createIconButton("zoom-11", "Zoom 100%", new MyCommand("zoom", "zoom100")));
         this.element.appendChild(this.createIconButton("zoom-in", "Zoom In", new MyCommand("zoom", "zoomin")));
         this.element.appendChild(this.createIconButton("zoom-out", "Zoom Out", new MyCommand("zoom", "zoomout")));
@@ -100,6 +103,48 @@ export class Toolbar {
     }
 
     setModeLabel(text: string): void { this.modeLabel.textContent = text; }
+
+    // Pure mode toggle button (Select / Pan): highlights while active, never starts drag-to-create.
+    private createModeButton(iconSvg: string, tooltip: string, modeName: string): HTMLElement {
+        const btn = document.createElement('span');
+        btn.innerHTML = this.makeSvg(iconSvg, 24);
+        const localized = Locale.LS(tooltip);
+        btn.title = localized;
+        btn.setAttribute('aria-label', localized);
+        btn.dataset.mode = modeName;
+        const style = btn.style;
+        style.fontSize = '24px';
+        style.color = '#333';
+        style.padding = '1px';
+        style.paddingTop = '5px';
+        style.marginRight = '5px';
+        style.cursor = 'pointer';
+        style.borderRadius = '3px';
+        style.touchAction = 'manipulation';
+
+        btn.addEventListener('mouseover', () => {
+            if (this.activeButton !== btn) btn.style.color = '#007bff';
+            this.setModeLabel(localized);
+        });
+        btn.addEventListener('mouseout', () => {
+            if (this.activeButton !== btn) btn.style.color = '#333';
+            UIManager.theUI?.updateToolbar();
+        });
+        btn.addEventListener('click', () => {
+            // Clicking the already-active Pan button toggles back to Select.
+            const next = (modeName === "DragAll" && UIManager.theUI?.mouseModeStr === "DragAll") ? "Select" : modeName;
+            new MyCommand("main", next).execute();
+        });
+        this.highlightableButtons.set(modeName, btn);
+        return btn;
+    }
+
+    readonly selectToolIcon = "<svg><path fill='currentColor' d='M4 2.5v16.4l4.2-4.1 2.6 6.4 3-1.2-2.6-6.3 5.8-.1L4 2.5z'/></svg>";
+
+    readonly panHandIcon = "<svg><path fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' " +
+        "d='M9 14V4.75a1.5 1.5 0 0 1 3 0V11 M12 10.5V3.25a1.5 1.5 0 0 1 3 0V11 M15 10.5V4.75a1.5 1.5 0 0 1 3 0V12 " +
+        "M18 12V7.75a1.5 1.5 0 0 1 3 0v6.25c0 4.42-3.58 8-8 8-2.76 0-5.2-1.4-6.65-3.53L3.6 13.9" +
+        "c-.55-.79-.4-1.88.36-2.47.77-.59 1.84-.42 2.45.33L9 15'/></svg>";
 
     private createIconButtonForClass(icon: string, cls: string): HTMLElement {
         const app = CirSim.theApp;

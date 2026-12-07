@@ -2116,6 +2116,7 @@
   <x x="96 80 96 80" f="0" si="16" te="1) AI_IS_X: 0 = la IA juega O (tú eres X) · 1 = la IA juega X (clic para cambiar)."/>
   <x x="96 112 96 112" f="0" si="16" te="2) Tu turno: MANTÉN pulsado ~0.5 s un botón del teclado 3x3 (izquierda)."/>
   <x x="96 144 96 144" f="0" si="16" te="3) Turno IA: MANTÉN pulsado ~0.5 s AI_MOVE (abajo) · 4) RST_SW: nueva partida."/>
+  <x x="96 160 96 160" f="0" si="14" te="Vista: desplázate libremente con la Mano (✋ arriba), tecla H, o manteniendo Espacio mientras arrastras." co="#80c0ff"/>
   <x x="96 192 96 192" f="0" si="18" te="TECLADO 3x3 (mantener pulsado)" co="#ffff80"/>
   <x x="1856 192 1856 192" f="0" si="18" te="TABLERO 3x3   Verde=X  Rojo=O  Azul=SEL (jugada IA)" co="#ffff80"/>
   <x x="96 208 96 208" f="0" si="15" te="[0] sup. izq."/>

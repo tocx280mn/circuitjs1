@@ -54,6 +54,10 @@ export class MouseManager {
     mouseWasOverSplitter: boolean = false;
     mouseMode: number = MouseManager.MODE_SELECT;
     tempMouseMode: number = MouseManager.MODE_SELECT;
+    /** True while Space is held for temporary panning (from any tool). */
+    spacePanHeld = false;
+    spacePanMoved = false;
+    private spacePanDragging = false;
     dragGridX: number = 0;
     dragGridY: number = 0;
     dragScreenX: number = 0;
@@ -537,6 +541,51 @@ export class MouseManager {
 	this.sim.transform[5] += dy;
 	this.dragScreenX = x;
 	this.dragScreenY = y;
+	if (this.spacePanHeld) this.spacePanMoved = true;
+    }
+
+    /** Updates canvas cursor for hand-pan (persistent tool, Space-hold, or active pan drag). */
+    updatePanCursor(): void {
+	if (this.mouseWasOverSplitter) {
+	    this.sim.setCursorStyle("cursorSplitter");
+	    return;
+	}
+	if (this.mouseDragging && this.tempMouseMode === MouseManager.MODE_DRAG_ALL) {
+	    this.sim.setCursorStyle("cursorGrabbing");
+	    return;
+	}
+	if (this.mouseMode === MouseManager.MODE_DRAG_ALL || this.spacePanHeld) {
+	    this.sim.setCursorStyle("cursorGrab");
+	    return;
+	}
+	this.sim.setCursorStyle(this.mouseMode === MouseManager.MODE_ADD_ELM ? "cursorCross" : "cursorPointer");
+    }
+
+    beginSpacePan(): void {
+	if (this.spacePanHeld) return;
+	this.spacePanHeld = true;
+	this.spacePanMoved = false;
+	this.setMouseElm(null);
+	this.updatePanCursor();
+	this.sim.repaint();
+    }
+
+    /** Releases Space-pan; returns true if the view was actually panned (so a quick tap can stay Select). */
+    endSpacePan(): boolean {
+	if (!this.spacePanHeld) return false;
+	const moved = this.spacePanMoved;
+	if (this.spacePanDragging && this.mouseDragging && this.tempMouseMode === MouseManager.MODE_DRAG_ALL)
+	    this.endDrag();
+	this.spacePanHeld = false;
+	this.spacePanDragging = false;
+	this.spacePanMoved = false;
+	this.updatePanCursor();
+	this.sim.repaint();
+	return moved;
+    }
+
+    cancelSpacePan(): void {
+	this.endSpacePan();
     }
 
     private dragRow(x: number, y: number): void {
@@ -1150,6 +1199,14 @@ export class MouseManager {
 	    return;
 	}
 
+	// Hand tool / Space-pan: don't highlight or hit-test circuit elements while panning.
+	if (this.mouseMode === MouseManager.MODE_DRAG_ALL || (this.spacePanHeld && !this.mouseDragging)) {
+	    this.setMouseElm(null);
+	    this.sim.scopeManager.scopeSelected = -1;
+	    this.updatePanCursor();
+	    return;
+	}
+
 	if (this.sim.circuitArea.contains(sx, sy)) {
 	    if (this.mouseElm != null && this.mouseElm.getHandleGrabbedClose(gx, gy, MouseManager.POSTGRABSQ, MouseManager.MINPOSTGRABSIZE) >= 0) {
 		newMouseElm = this.mouseElm;
@@ -1430,7 +1487,9 @@ export class MouseManager {
 	if (e.button === 0) {
 	    // left mouse
 	    this.tempMouseMode = this.mouseMode;
-	    if (e.altKey && e.metaKey)
+	    if (this.spacePanHeld)
+		this.tempMouseMode = MouseManager.MODE_DRAG_ALL;
+	    else if (e.altKey && e.metaKey)
 		this.tempMouseMode = MouseManager.MODE_DRAG_COLUMN;
 	    else if (e.altKey && e.shiftKey)
 		this.tempMouseMode = MouseManager.MODE_DRAG_ROW;
@@ -1447,7 +1506,13 @@ export class MouseManager {
 	if (this.ui.isReadOnly() && this.tempMouseMode !== MouseManager.MODE_DRAG_ALL)
 	    this.tempMouseMode = MouseManager.MODE_SELECT;
 
-	if (!this.sim.modalDialogIsShowing() && (
+	const panning = this.tempMouseMode === MouseManager.MODE_DRAG_ALL;
+	if (panning) {
+	    if (this.spacePanHeld) this.spacePanDragging = true;
+	    this.updatePanCursor();
+	}
+
+	if (!panning && !this.sim.modalDialogIsShowing() && (
 	    (this.sim.scopeManager.scopeSelected !== -1 && this.sim.scopeManager.scopes[this.sim.scopeManager.scopeSelected].cursorInSettingsWheel()) ||
 	    (this.sim.scopeManager.scopeSelected === -1 && this.mouseElm != null && this.mouseElm.isScopeElm() && (this.mouseElm as any).elmScope.cursorInSettingsWheel())
 	)) {
@@ -1461,8 +1526,8 @@ export class MouseManager {
 	    return;
 	}
 
-	// start drag-to-measure if clicking inside a scope
-	if (!this.sim.modalDialogIsShowing()) {
+	// start drag-to-measure if clicking inside a scope (not when panning the view)
+	if (!panning && !this.sim.modalDialogIsShowing()) {
 	    for (let i = 0; i < this.sim.scopeManager.scopeCount; i++)
 		this.sim.scopeManager.scopes[i].mousePressed(ex, ey);
 	    if (this.sim.scopeElmArr != null) {
@@ -1479,7 +1544,7 @@ export class MouseManager {
 
 	const gx = this.inverseTransformX(ex);
 	const gy = this.inverseTransformY(ey);
-	if (this.doSwitch(gx, gy)) {
+	if (!panning && this.doSwitch(gx, gy)) {
 	    // do this BEFORE we change the mouse mode to MODE_DRAG_POST!  Or else logic inputs
 	    // will add dots to the whole circuit when we click on them!
 	    this.didSwitch = true;
@@ -1492,10 +1557,11 @@ export class MouseManager {
 	    !this.anySelectedButMouse())
 	    this.tempMouseMode = MouseManager.MODE_DRAG_POST;
 
-	if (this.tempMouseMode !== MouseManager.MODE_SELECT && this.tempMouseMode !== MouseManager.MODE_DRAG_SELECTED)
+	if (!panning && this.tempMouseMode !== MouseManager.MODE_SELECT && this.tempMouseMode !== MouseManager.MODE_DRAG_SELECTED)
 	    this.clearSelection();
 
-	this.sim.undoManager?.pushUndo();
+	if (!panning)
+	    this.sim.undoManager?.pushUndo();
 	this.initDragGridX = gx;
 	this.initDragGridY = gy;
 	if (this.mouseElm != null) {
@@ -1600,6 +1666,7 @@ export class MouseManager {
 	// creating a new element (checked after endDrag(), below) brings up its editor too.
 	const wasPlainClick = e.button === 0 && !this.didSwitch &&
 	    this.tempMouseMode !== MouseManager.MODE_SELECT_POSTS &&
+	    this.tempMouseMode !== MouseManager.MODE_DRAG_ALL &&
 	    !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
 	let clickedElm: CircuitElm | null = null;
 	let clickedEmpty = false;
@@ -1617,7 +1684,9 @@ export class MouseManager {
 	    }
 	}
 
+	this.spacePanDragging = false;
 	const createdElm = this.endDrag();
+	this.updatePanCursor();
 
 	if (createdElm != null) {
 	    this.editCreatedElm(createdElm);
@@ -1714,6 +1783,7 @@ export class MouseManager {
 	if (this.dragElm != null)
 	    this.dragElm.delete();
 	this.dragElm = null;
+	this.updatePanCursor();
 	this.sim.repaint();
 	return createdElm;
     }

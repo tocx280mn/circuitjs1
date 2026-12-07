@@ -710,6 +710,7 @@ export async function generateTttPlayable() {
     text("TXT_HOWTO1", "1) AI_IS_X: 0 = la IA juega O (tú eres X) · 1 = la IA juega X (clic para cambiar).", 96, 84, 16);
     text("TXT_HOWTO2", "2) Tu turno: MANTÉN pulsado ~0.5 s un botón del teclado 3x3 (izquierda).", 96, 110, 16);
     text("TXT_HOWTO3", "3) Turno IA: MANTÉN pulsado ~0.5 s AI_MOVE (abajo) · 4) RST_SW: nueva partida.", 96, 136, 16);
+    text("TXT_HOWTO4", "Vista: desplázate libremente con la Mano (✋ arriba), tecla H, o manteniendo Espacio mientras arrastras.", 96, 158, 14, "#80c0ff");
     text("TXT_KEYPAD", "TECLADO 3x3 (mantener pulsado)", 96, 184, 18, "#ffff80");
     text("TXT_BOARD", "TABLERO 3x3   Verde=X  Rojo=O  Azul=SEL (jugada IA)", 1856, 184, 18, "#ffff80");
 

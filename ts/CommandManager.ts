@@ -56,7 +56,7 @@ export class CommandManager {
 
         // copying doesn't change anything, so it's allowed (e.g. when viewing a subcircuit)
         if ((menu == "edit" || menu == "main" || menu == "scopes") && this.app.ui?.isReadOnly() &&
-                item != "copy" && item != "selectAll") {
+                item != "copy" && item != "selectAll" && item != "DragAll" && item != "Select" && item != "centercircuit") {
             window.alert(Locale.LS("Editing disabled.  Re-enable from the Options menu."));
             return;
         }
