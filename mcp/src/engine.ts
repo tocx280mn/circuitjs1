@@ -605,8 +605,22 @@ export async function validateCompositeModelsXml(modelsXml: string): Promise<voi
             const className = CirSim.xmlDumpTypeMap.get(tag);
             if (!className)
                 throw new Error(`<ccm nm="${name}">: unknown element tag <${tag}> (CompositeElm silently ignores unknown XML dump tags; e.g. AnalogSwitchElm is "as", not "AnalogSwitch")`);
-            if (skippedClasses.has(className))
-                throw new Error(`<ccm nm="${name}">: <${tag}> (${className}) is display/wire-only and is skipped inside <ccm>; connectivity inside <ccm> comes ONLY from shared integer nn attributes`);
+            if (skippedClasses.has(className) || (className === "GroundElm" && ch.getAttribute("x") != null)) {
+                // Visual-only children (wires, pin terminals, ground symbols): skipped by MNA
+                // (which uses nn), rendered by SubcircuitElm.buildDisplayElmList().
+                const xv = (ch.getAttribute("x") ?? "").trim().split(/\s+/).map(Number);
+                if (xv.length !== 4 || xv.some((v: number) => !Number.isInteger(v)))
+                    throw new Error(`<ccm nm="${name}">: visual <${tag}> requires integer x="x1 y1 x2 y2"`);
+                if (className === "ScopeElm" || className === "GraphicElm")
+                    throw new Error(`<ccm nm="${name}">: <${tag}> is not allowed inside generated <ccm>`);
+                if (ch.getAttribute("nn") != null)
+                    throw new Error(`<ccm nm="${name}">: visual <${tag}> must not carry nn (connectivity comes from real components)`);
+                if (className === "LabeledNodeElm" && !(ch.getAttribute("te") ?? "").trim())
+                    throw new Error(`<ccm nm="${name}">: <ln> visual child requires non-empty te`);
+                if (className === "WireElm" && xv[0] !== xv[2] && xv[1] !== xv[3])
+                    throw new Error(`<ccm nm="${name}">: <w> must be horizontal or vertical, got x="${xv.join(" ")}"`);
+                continue;
+            }
             const ce: any = CirSim.constructElement(className, 0, 0);
             if (!ce) throw new Error(`<ccm nm="${name}">: cannot construct ${className} for <${tag}>`);
             if (!ch.getAttribute("x")) ch.setAttribute("x", "0 0 64 0");

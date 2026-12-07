@@ -516,6 +516,7 @@ export async function synthesizeChip(spec: SynthInput) {
     const extPins: Array<{ name: string; node: number; side: number; pos: number }> = [];
     let nextNode = 1;
     const nodeOf = new Map<string, number>();
+    const isGnd = (s: string) => /^(GND|0|VSS)$/i.test(s);
     const getNode = (sig: string): number => {
         const s = sig.toUpperCase() === "VCC" ? "+5V" : (isGnd(sig) ? "GND" : sig);
         // External pins MUST have nd >= 1 (nd=0 is reserved for hardwired internal ground and leaves the pin node null!)
@@ -523,19 +524,18 @@ export async function synthesizeChip(spec: SynthInput) {
         if (!nd) { nd = nextNode++; nodeOf.set(s, nd); }
         return nd;
     };
-    const isGnd = (s: string) => /^(GND|0|VSS)$/i.test(s);
     const allExt = [...inputs, ...outputs, "+5V", "GND"];
-    // Pre-assign input & supply nodes first; outputs bind DIRECTLY to their driving gate's node!
     for (const nm of [...inputs, "+5V", "GND"]) getNode(nm);
     inputs.forEach((nm, i) => extPins.push({ name: nm, node: getNode(nm), side: 2, pos: i }));
-    const extraInternal: string[] = [];
+    type SynthCcmItem = { tag: string; attrs: Record<string, string | number>; nn: number[] };
+    const ccmItems: SynthCcmItem[] = [];
     outputs.forEach((nm, i) => {
         getNode(nm);
         const drv = outputDrivers[nm];
         if (drv === "+5V") {
             // Constant-1 output: 50Ω pull-up to VCC (~74HC output Ron in HIGH state)
             const outNode = getNode(nm);
-            extraInternal.push(`    <r nn="${getNode("+5V")} ${outNode}" f="0" r="50"/>`);
+            ccmItems.push({ tag: "r", attrs: { f: 0, r: 50 }, nn: [getNode("+5V"), outNode] });
             extPins.push({ name: nm, node: outNode, side: 3, pos: i });
         } else {
             let d = drv;
@@ -547,41 +547,38 @@ export async function synthesizeChip(spec: SynthInput) {
     extPins.push({ name: "VCC", node: getNode("+5V"), side: 0, pos: 0 });
     extPins.push({ name: "GND", node: getNode("GND"), side: 1, pos: 0 });
 
-    // Map every gate inside the chip: "+5V" logic-high constant uses NAND(VCC,VCC) -> nV0, and VCC itself is 5V
-    const ccmLines: string[] = [];
-    const sizeY = Math.max(2, inputs.length, outputs.length);
-    ccmLines.push(`  <ccm nm="${xmlEscape(chipName)}" f="1" sx="2" sy="${sizeY}">`);
-    for (const ep of extPins)
-        ccmLines.push(`    <ext nm="${xmlEscape(ep.name)}" nd="${ep.node}" ps="${ep.pos}" sd="${ep.side}"/>`);
     // Quiescent supply path so VCC and GND always exist as internal nodes (GateElm has implicit power pins)
-    ccmLines.push(`    <r nn="${getNode("+5V")} ${getNode("GND")}" f="0" r="100000"/>`);
-    ccmLines.push(...extraInternal);
-    // Resolve internal gate signals to node numbers (treat +5V as VCC rail input, so gates output 0..5V)
+    ccmItems.push({ tag: "r", attrs: { f: 0, r: 100000 }, nn: [getNode("+5V"), getNode("GND")] });
     for (const g of gates) {
         const inNodes = g.in.map(s => getNode(s === "+5V" ? "+5V" : s));
         const outNode = getNode(g.out);
         if (g.kind === "NOT") {
-            ccmLines.push(`    <I nn="${inNodes[0]} ${outNode}" f="0" sl="0.5" hi="5"/>`);
+            ccmItems.push({ tag: "I", attrs: { f: 0, sl: 0.5, hi: 5 }, nn: [inNodes[0], outNode] });
         } else {
-            ccmLines.push(`    <Nand nn="${inNodes[0]} ${inNodes[1]} ${outNode}" f="0" in="2" hi="5"/>`);
+            ccmItems.push({ tag: "Nand", attrs: { f: 0, in: 2, hi: 5 }, nn: [inNodes[0], inNodes[1], outNode] });
         }
     }
     // CompositeElm requires EVERY <ext nd> to appear in at least one internal element's nn list;
     // unused minimized-away inputs (e.g. Y = C ignores A, B) get a harmless 1 MOhm pull-down to GND.
-    const referenced = new Set<number>([getNode("+5V"), getNode("GND")]);
-    for (const l of extraInternal) {
-        const m = l.match(/ nn="([^"]+)"/);
-        if (m) for (const t of m[1].split(" ")) referenced.add(parseInt(t, 10));
-    }
-    for (const g of gates) {
-        for (const sIn of g.in) referenced.add(getNode(sIn === "+5V" ? "+5V" : sIn));
-        referenced.add(getNode(g.out));
-    }
+    const referenced = new Set<number>();
+    for (const it of ccmItems) for (const n of it.nn) referenced.add(n);
     for (const ep of extPins) {
         if (!referenced.has(ep.node))
-            ccmLines.push(`    <r nn="${ep.node} ${getNode("GND")}" f="0" r="1000000"/>`);
+            ccmItems.push({ tag: "r", attrs: { f: 0, r: 1000000 }, nn: [ep.node, getNode("GND")] });
     }
+    const sizeY = Math.max(2, inputs.length, outputs.length);
+    const maxWeLen = Math.max(0, ...inputs.map(s => s.length), ...outputs.map(s => s.length));
+    const sizeX = Math.max(2, maxWeLen <= 4 ? 2 : maxWeLen <= 7 ? 4 : 5);
+    const { layoutCcmChildren } = await import("./ccm-layout");
+    const nodeNames = new Map<number, string>();
+    for (const [sig, nd] of nodeOf) nodeNames.set(nd, sig === "+5V" ? "VCC" : sig);
+    const laidOutChildren = await layoutCcmChildren({ name: chipName, ext: extPins, items: ccmItems, nodeNames });
+    const ccmLines: string[] = [`  <ccm nm="${xmlEscape(chipName)}" f="1" sx="${sizeX}" sy="${sizeY}">`];
+    for (const ep of extPins)
+        ccmLines.push(`    <ext nm="${xmlEscape(ep.name)}" nd="${ep.node}" ps="${ep.pos}" sd="${ep.side}"/>`);
+    ccmLines.push(...laidOutChildren);
     ccmLines.push(`  </ccm>`);
+    void allExt;
     const ccmXml = ccmLines.join("\n");
     const { validateCompositeModelsXml } = await import("./engine");
     await validateCompositeModelsXml(ccmXml);

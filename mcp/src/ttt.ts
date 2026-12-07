@@ -15,6 +15,7 @@
  *   3. Complete BOM, DIP-14 IC packing (TL074 / LM339 / 74HCxx), every trimpot setting, Rbal table.
  *   4. Real-engine SPICE verification of the generated schematic against minimax.
  */
+import { layoutCcmChildren, type CcmLayoutItem } from "./ccm-layout";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { HeadlessCircuit } from "./engine";
@@ -344,20 +345,19 @@ class CcmBuilder {
         this.ext.push({ name, node: n, side, pos });
         return n;
     }
+    layoutItems: CcmLayoutItem[] = [];
     add(tag: string, sigs: Array<string | number>, attrs: Record<string, string | number> = {}): void {
         this.items.push({ tag, sigs: sigs.map(x => String(x)), attrs: { ...attrs } });
-        const nn = sigs.map(s => (typeof s === "number" ? s : this.nd(s))).join(" ");
-        const at = Object.entries(attrs).map(([k, v]) => ` ${k}="${xmlEsc(String(v))}"`).join("");
-        const xy = Object.hasOwn(attrs, "x") ? "" : ` x="0 0 64 0"`;
-        this.lines.push(`    <${tag}${xy} nn="${nn}"${at}/>`);
+        const nn = sigs.map(s => (typeof s === "number" ? s : this.nd(s)));
+        const cleanAttrs = { ...attrs };
+        delete (cleanAttrs as any).x;
+        this.layoutItems.push({ tag, attrs: cleanAttrs, nn });
+        this.lines.push(`    <${tag} nn="${nn.join(" ")}"/>`);
     }
-    finish(): { xml: string; spec: SubcktSpec } {
+    async finish(): Promise<{ xml: string; spec: SubcktSpec }> {
         // Verify every external pin node is actually referenced by at least one internal component
         const used = new Set<number>();
-        for (const l of this.lines) {
-            const m = l.match(/ nn="([^"]+)"/);
-            if (m) for (const tok of m[1].split(" ")) used.add(parseInt(tok, 10));
-        }
+        for (const it of this.layoutItems) for (const n of it.nn) used.add(n);
         const extNodes = new Set<number>();
         for (const e of this.ext) {
             if (extNodes.has(e.node)) throw new Error(`Subcircuit ${this.name}: duplicate external node nd=${e.node} on pin ${e.name} (CompositeElm forbids shared <ext nd>).`);
@@ -369,9 +369,17 @@ class CcmBuilder {
             if (e.side === 0 || e.side === 1) this.sx = Math.max(this.sx, e.pos + 1);
             else this.sy = Math.max(this.sy, e.pos + 1);
         }
+        // Widen chip body when W/E pin names are long so ChipElm.draw keeps pin text legible
+        const hasW = this.ext.some(e => e.side === 2), hasE = this.ext.some(e => e.side === 3);
+        const maxWeLen = Math.max(0, ...this.ext.filter(e => e.side === 2 || e.side === 3).map(e => e.name.length));
+        if (hasW && hasE && maxWeLen > 4) this.sx = Math.max(this.sx, maxWeLen <= 7 ? 4 : 5);
+        else if (maxWeLen > 5) this.sx = Math.max(this.sx, 3);
+        const nodeNames = new Map<number, string>();
+        for (const [sig, nd] of this.nodes) nodeNames.set(nd, sig);
+        const children = await layoutCcmChildren({ name: this.name, ext: this.ext, items: this.layoutItems, nodeNames });
         const ex = this.ext.map(e => `    <ext nm="${xmlEsc(e.name)}" nd="${e.node}" ps="${e.pos}" sd="${e.side}"/>`).join("\n");
         return {
-            xml: `  <ccm nm="${xmlEsc(this.name)}" f="1" sx="${this.sx}" sy="${this.sy}">\n${ex}\n${this.lines.join("\n")}\n  </ccm>`,
+            xml: `  <ccm nm="${xmlEsc(this.name)}" f="1" sx="${this.sx}" sy="${this.sy}">\n${ex}\n${children.join("\n")}\n  </ccm>`,
             spec: { name: this.name, sx: this.sx, sy: this.sy, pins: this.ext.map(e => e.name), pinSigs: { ...this.pinSigs }, items: [...this.items] },
         };
     }
@@ -379,11 +387,11 @@ class CcmBuilder {
 
 const potPos = (k: number) => +(0.005 + 0.0099 * k).toFixed(5);
 
-export function buildTttModels(w: TttWeights = loadTttWeights()): { modelsXml: string; specs: Record<string, SubcktSpec> } {
+export async function buildTttModels(w: TttWeights = loadTttWeights()): Promise<{ modelsXml: string; specs: Record<string, SubcktSpec> }> {
     const models: string[] = [];
     const specs: Record<string, SubcktSpec> = {};
-    const emit = (cb: CcmBuilder) => {
-        const { xml, spec } = cb.finish();
+    const emit = async (cb: CcmBuilder) => {
+        const { xml, spec } = await cb.finish();
         models.push(xml);
         specs[spec.name] = spec;
     };
@@ -416,7 +424,7 @@ export function buildTttModels(w: TttWeights = loadTttWeights()): { modelsXml: s
         cb.add("d", [v1, "HRAW"], { f: 0, mo: "1N4148" });
         cb.add("r", ["HRAW", "GND"], { f: 0, r: 4700 });
         cb.add("a", [hOut, "HRAW", hOut], { f: 9, ma: 10.5, mi: -10.5, ga: 100000 });
-        emit(cb);
+        await emit(cb);
     }
 
     // 2. Output summers: Rf2 = 10k, E96 Rbal, trimpots, 1k occupied clamp into IN-
@@ -445,7 +453,7 @@ export function buildTttModels(w: TttWeights = loadTttWeights()): { modelsXml: s
         cb.add("d", ["GND", "INP"], { f: 0, mo: "BAT85" });
         cb.add("d", ["INM", "GND"], { f: 0, mo: "BAT85" });
         cb.add("d", ["GND", "INM"], { f: 0, mo: "BAT85" });
-        emit(cb);
+        await emit(cb);
     }
 
     // 3. Analog WTA: 9x 1N4148 max -> TL074 follower -> 1N4148 shift -> TL074 follower -> 9x LM339 + BAT85 level shift
@@ -477,7 +485,7 @@ export function buildTttModels(w: TttWeights = loadTttWeights()): { modelsXml: s
             cb.add("r", ["+5V", `WIN_${j}`], { f: 0, r: 10000 });
             cb.add("d", ["GND", `WIN_${j}`], { f: 0, mo: "BAT85" });
         }
-        emit(cb);
+        await emit(cb);
     }
 
     // 4. Occupied + candidate gating (74HC32 OR2 + 74HC04 NOT + 74HC08 AND2)
@@ -497,7 +505,7 @@ export function buildTttModels(w: TttWeights = loadTttWeights()): { modelsXml: s
             cb.add("I", [`OCC_${j}`, `NOCC_${j}`], { f: 0, sl: 0.5, hi: 5 });
             cb.add("And", [`WIN_${j}`, `NOCC_${j}`, `CAND_${j}`], { f: 0, in: 2, hi: 5 });
         }
-        emit(cb);
+        await emit(cb);
     }
 
     // 5. Playable board cell: 74HC74 dual DFF with synchronous global MCLK + D-input hold feedback.
@@ -527,7 +535,7 @@ export function buildTttModels(w: TttWeights = loadTttWeights()): { modelsXml: s
         cb.add("LED", ["LX", "GND"], { f: 0, mo: "default-led", cr: 0, cg: 1, cb: 0 });
         cb.add("r", ["O", "LO"], { f: 0, r: 330 });
         cb.add("LED", ["LO", "GND"], { f: 0, mo: "default-led", cr: 1, cg: 0, cb: 0 });
-        emit(cb);
+        await emit(cb);
     }
 
     // 6. Win / draw lock detector across all 8 winning lines
@@ -554,7 +562,7 @@ export function buildTttModels(w: TttWeights = loadTttWeights()): { modelsXml: s
         cb.add("Or", [...wo, "WIN_O"], { f: 0, in: 8, hi: 5 });
         cb.add("And", [Array.from({ length: 9 }, (_, j) => `OCC_${j}`), "FULL"].flat(), { f: 0, in: 9, hi: 5 });
         cb.add("Or", ["WIN_X", "WIN_O", "FULL", "LOCK"], { f: 0, in: 3, hi: 5 });
-        emit(cb);
+        await emit(cb);
     }
 
     // 7. Move router: human buttons (on human's side) + AI one-hot SEL gated by AI_PULSE & !LOCK
@@ -601,7 +609,7 @@ export function buildTttModels(w: TttWeights = loadTttWeights()): { modelsXml: s
             cb.add("And", [`SEL_${j}`, "GO_O", `AO_${j}`], { f: 0, in: 2, hi: 5 });
             cb.add("Or", [`HO_${j}`, `AO_${j}`, `SET_O_${j}`], { f: 0, in: 2, hi: 5 });
         }
-        emit(cb);
+        await emit(cb);
     }
 
     return { modelsXml: models.join("\n"), specs };
@@ -635,7 +643,7 @@ const subcktPins = (spec: SubcktSpec, map: (pin: string) => string) => spec.pins
 export async function generateTttAnalogCore() {
     const { buildFromNetlist } = await import("./circuit-builder");
     const w = loadTttWeights();
-    const { modelsXml, specs } = buildTttModels(w);
+    const { modelsXml, specs } = await buildTttModels(w);
     const prio = await getTttPriorityChip();
     const prioCcm = prio.modelsXml.split("\n").filter(l => !l.trimStart().startsWith("<clm")).join("\n");
     const allModels = `${modelsXml}\n${prioCcm}`;
@@ -650,7 +658,7 @@ export async function generateTttAnalogCore() {
         comps.push({
             id: `HN${h}`, type: "subcircuit",
             pins: subcktPins(sp, p => p === "V1" ? `V1_${h}` : p === "H" ? `H_${h}` : /^([XO])(\d)$/.test(p) ? `${p[0]}_${p[1]}` : p),
-            options: { model: name, sy: sp.sy, x: 640 + (h % 4) * 512, y: 96 + Math.floor(h / 4) * 832 },
+            options: { model: name, sy: sp.sy, x: 640 + (h % 4) * 448, y: 96 + Math.floor(h / 4) * 896 },
         });
     }
     for (let j = 0; j < 9; j++) {
@@ -658,26 +666,26 @@ export async function generateTttAnalogCore() {
         comps.push({
             id: `OUT${j}`, type: "subcircuit",
             pins: subcktPins(sp, p => p === "V2" ? `V2_${j}` : p === "OCC" ? `OCC_${j}` : /^H(\d+)$/.test(p) ? `H_${p.slice(1)}` : p),
-            options: { model: name, sy: sp.sy, x: 768 + (j % 3) * 640, y: 4352 + Math.floor(j / 3) * 960 },
+            options: { model: name, sy: sp.sy, x: 640 + (j % 3) * 512, y: 4704 + Math.floor(j / 3) * 960 },
         });
     }
     comps.push({
         id: "CAND", type: "subcircuit",
         pins: subcktPins(specs.TTT_CandGate, p => p),
-        options: { model: "TTT_CandGate", sy: specs.TTT_CandGate.sy, x: 2816, y: 4352 },
+        options: { model: "TTT_CandGate", sy: specs.TTT_CandGate.sy, x: 2304, y: 4704 },
     });
     comps.push({
         id: "WTA", type: "subcircuit",
         pins: subcktPins(specs.TTT_WTA, p => p),
-        options: { model: "TTT_WTA", sy: specs.TTT_WTA.sy, x: 2816, y: 5248 },
+        options: { model: "TTT_WTA", sy: specs.TTT_WTA.sy, x: 2304, y: 5664 },
     });
     comps.push({
         id: "PRIO", type: "subcircuit",
         pins: (prio.externalPinOrder as string[]).map(p => /^C(\d)$/.test(p) ? `CAND_${p.slice(1)}` : /^SEL(\d)$/.test(p) ? `SEL_${p.slice(3)}` : p === "VCC" ? "+5V" : p),
-        options: { model: "TTT_Priority9", sy: 9, x: 3456, y: 4352 },
+        options: { model: "TTT_Priority9", sy: 9, x: 2816, y: 4704 },
     });
     for (let j = 0; j < 9; j++) {
-        comps.push({ id: `OUT_SEL${j}`, type: "logicOutput", pins: [`SEL_${j}`], options: { x: 3904, y: 4352 + j * 48 } });
+        comps.push({ id: `OUT_SEL${j}`, type: "logicOutput", pins: [`SEL_${j}`], options: { x: 3200, y: 4716 + j * 48 } });
     }
 
     const built = await buildFromNetlist({
@@ -685,6 +693,7 @@ export async function generateTttAnalogCore() {
         timeStep: 1e-5,
         supplies: { "+12V": 12, "-12V": -12, "+5V": 5 },
         decoupling: false,
+        maxWireSpan: 640,
         allowSinglePinNets: ["VMAX", "VTH", "VMAX_RAW", ...Array.from({ length: w.H }, (_, h) => `V1_${h}`)],
         customChipModels: allModels,
         components: comps,
@@ -696,7 +705,7 @@ export async function generateTttAnalogCore() {
 export async function generateTttPlayable() {
     const { buildFromNetlist } = await import("./circuit-builder");
     const w = loadTttWeights();
-    const { modelsXml, specs } = buildTttModels(w);
+    const { modelsXml, specs } = await buildTttModels(w);
     const prio = await getTttPriorityChip();
     const prioCcm = prio.modelsXml.split("\n").filter(l => !l.trimStart().startsWith("<clm")).join("\n");
     const allModels = `${modelsXml}\n${prioCcm}`;
@@ -706,100 +715,100 @@ export async function generateTttPlayable() {
         comps.push({ id, type: "text", value, pins: [], options: { x, y, size, ...(color ? { color } : {}) } });
 
     // ---- PLAYER DASHBOARD (top-left, visible immediately on load) ----
-    text("TXT_TITLE", "TRES EN RAYA — IA NEURONAL 100% ANALÓGICA (invencible)", 96, 48, 26, "#ffffff");
+    text("TXT_TITLE", "TRES EN RAYA — IA NEURONAL 100% ANALÓGICA (invencible)", 96, 44, 26, "#ffffff");
     text("TXT_HOWTO1", "1) AI_IS_X: 0 = la IA juega O (tú eres X) · 1 = la IA juega X (clic para cambiar).", 96, 84, 16);
-    text("TXT_HOWTO2", "2) Tu turno: MANTÉN pulsado ~0.5 s un botón del teclado 3x3 (izquierda).", 96, 110, 16);
-    text("TXT_HOWTO3", "3) Turno IA: MANTÉN pulsado ~0.5 s AI_MOVE (abajo) · 4) RST_SW: nueva partida.", 96, 136, 16);
-    text("TXT_HOWTO4", "Vista: desplázate libremente con la Mano (✋ arriba), tecla H, o manteniendo Espacio mientras arrastras.", 96, 158, 14, "#80c0ff");
-    text("TXT_KEYPAD", "TECLADO 3x3 (mantener pulsado)", 96, 184, 18, "#ffff80");
-    text("TXT_BOARD", "TABLERO 3x3   Verde=X  Rojo=O  Azul=SEL (jugada IA)", 1856, 184, 18, "#ffff80");
+    text("TXT_HOWTO2", "2) Tu turno: MANTÉN pulsado ~0.5 s un botón del teclado 3x3 (izquierda).", 96, 108, 16);
+    text("TXT_HOWTO3", "3) Turno IA: MANTÉN pulsado ~0.5 s AI_MOVE (abajo) · 4) RST_SW: nueva partida.", 96, 132, 16);
+    text("TXT_HOWTO4", "Vista: desplázate libremente con la herramienta Mano, tecla H, o manteniendo Espacio mientras arrastras.", 96, 154, 14, "#80c0ff");
+    text("TXT_KEYPAD", "TECLADO 3x3 (mantener pulsado)", 96, 192, 18, "#ffff80");
+    text("TXT_BOARD", "TABLERO 3x3: Verde=X · Rojo=O · Azul=SEL (IA)", 1280, 192, 16, "#ffff80");
 
     const cellNames = ["sup. izq.", "sup. centro", "sup. der.", "centro izq.", "CENTRO", "centro der.", "inf. izq.", "inf. centro", "inf. der."];
     for (let j = 0; j < 9; j++) {
         const col = j % 3, row = Math.floor(j / 3);
         // 3x3 keypad of debounced human pushbuttons: 4.7k pull-down + 1k + 1uF + two 74HC14 -> BTN_j
-        const bx = 96 + col * 560, by = 208 + row * 192;
-        text(`TXT_BTN_${j}`, `[${j}] ${cellNames[j]}`, bx, by - 4, 15);
+        const bx = 96 + col * 384, by = 304 + row * 240;
+        text(`TXT_BTN_${j}`, `[${j}] ${cellNames[j]}`, bx, by - 88, 15);
         comps.push({ id: `BTN_${j}`, type: "pushswitch", pins: ["+5V", `RAW_${j}`], options: { x: bx, y: by } });
-        comps.push({ id: `RPD_${j}`, type: "resistor", value: "4.7k", pins: [`RAW_${j}`, "GND"], options: { x: bx + 64, y: by + 32 } });
-        comps.push({ id: `RS_${j}`, type: "resistor", value: "1k", pins: [`RAW_${j}`, `DB_${j}`], options: { x: bx + 128, y: by } });
-        comps.push({ id: `CD_${j}`, type: "capacitor", value: "1u", pins: [`DB_${j}`, "GND"], options: { x: bx + 192, y: by + 32 } });
-        comps.push({ id: `INV1_${j}`, type: "InvertingSchmittElm", pins: [`DB_${j}`, `NDB_${j}`], options: { x: bx + 256, y: by } });
-        comps.push({ id: `INV2_${j}`, type: "InvertingSchmittElm", pins: [`NDB_${j}`, `BTN_${j}`], options: { x: bx + 336, y: by } });
+        comps.push({ id: `RPD_${j}`, type: "resistor", value: "4.7k", pins: [`RAW_${j}`, "GND"], options: { x: bx + 64, y: by, vertical: true } });
+        comps.push({ id: `RS_${j}`, type: "resistor", value: "1k", pins: [`RAW_${j}`, `DB_${j}`], options: { x: bx + 64, y: by } });
+        comps.push({ id: `CD_${j}`, type: "capacitor", value: "1u", pins: [`DB_${j}`, "GND"], options: { x: bx + 128, y: by, vertical: true } });
+        comps.push({ id: `INV1_${j}`, type: "InvertingSchmittElm", pins: [`DB_${j}`, `NDB_${j}`], options: { x: bx + 128, y: by } });
+        comps.push({ id: `INV2_${j}`, type: "InvertingSchmittElm", pins: [`NDB_${j}`, `BTN_${j}`], options: { x: bx + 192, y: by } });
 
         // 3x3 visual LED board (simulator-only HUD; ideal 5V logic outputs -> zero loading on analog core)
-        const lx = 1856 + col * 256, ly = 208 + row * 256;
-        text(`TXT_CELL_${j}`, `Celda ${j}`, lx, ly - 4, 15);
-        text(`TXT_LEG_${j}`, "X     O    SEL", lx, ly + 208, 13);
+        const lx = 1280 + col * 320, ly = 304 + row * 240;
+        text(`TXT_CELL_${j}`, `Celda ${j}`, lx, ly - 88, 15);
+        text(`TXT_LEG_${j}`, "X        O       SEL", lx + 24, ly + 128, 13);
         const chans: Array<[string, { cr: number; cg: number; cb: number }]> = [
             [`X_${j}`, { cr: 0, cg: 1, cb: 0 }],
             [`O_${j}`, { cr: 1, cg: 0, cb: 0 }],
             [`SEL_${j}`, { cr: 0.1, cg: 0.4, cb: 1 }],
         ];
         chans.forEach(([sig, color], k) => {
-            const cx = lx + k * 80;
+            const cx = lx + k * 96;
             comps.push({ id: `HR_${sig}`, type: "resistor", value: "1k", pins: [sig, `HUD_${sig}`], options: { x: cx, y: ly + 16 } });
-            comps.push({ id: `HL_${sig}`, type: "led", pins: [`HUD_${sig}`, "GND"], options: { ...color, x: cx, y: ly + 112 } });
+            comps.push({ id: `HL_${sig}`, type: "led", pins: [`HUD_${sig}`, "GND"], options: { ...color, x: cx + 64, y: ly + 16, vertical: true } });
         });
 
         // Cell state subcircuits (D=Q|EN on global MCLK) to the right of the dashboard
         comps.push({
             id: `CELL_${j}`, type: "subcircuit",
             pins: subcktPins(specs.TTT_Cell, p => p === "SET_X" ? `SET_X_${j}` : p === "SET_O" ? `SET_O_${j}` : p === "X" ? `X_${j}` : p === "O" ? `O_${j}` : p),
-            options: { model: "TTT_Cell", sy: specs.TTT_Cell.sy, x: 2752 + col * 384, y: 208 + row * 352 },
+            options: { model: "TTT_Cell", sy: specs.TTT_Cell.sy, x: 2368 + col * 352, y: 304 + row * 288 },
         });
     }
 
     // Global controls: POR + manual RESET, AI side select, debounced AI_MOVE pushbutton (same as physical hardware)
-    const cy = 1056;
-    text("TXT_RST", "RST_SW = NUEVA PARTIDA", 96, cy - 8, 16, "#ffff80");
+    const cy = 1088;
+    text("TXT_RST", "RST_SW = NUEVA PARTIDA", 96, cy - 88, 16, "#ffff80");
     comps.push({ id: "RST_PU", type: "resistor", value: "10k", pins: ["+5V", "RESET_BAR"], options: { x: 96, y: cy } });
-    comps.push({ id: "CRST", type: "capacitor", value: "100n", pins: ["RESET_BAR", "GND"], options: { x: 160, y: cy } }); // power-on /CLR pulse (~1ms)
-    comps.push({ id: "RST_RS", type: "resistor", value: "1k", pins: ["RESET_BAR", "RST_NODE"], options: { x: 224, y: cy } }); // limits CRST discharge peak
-    comps.push({ id: "RST_SW", type: "pushswitch", pins: ["RST_NODE", "GND"], options: { closed: false, x: 288, y: cy } });
+    comps.push({ id: "CRST", type: "capacitor", value: "100n", pins: ["RESET_BAR", "GND"], options: { x: 160, y: cy, vertical: true } }); // power-on /CLR pulse (~1ms)
+    comps.push({ id: "RST_RS", type: "resistor", value: "1k", pins: ["RESET_BAR", "RST_NODE"], options: { x: 160, y: cy } }); // limits CRST discharge peak
+    comps.push({ id: "RST_SW", type: "pushswitch", pins: ["RST_NODE", "GND"], options: { closed: false, x: 256, y: cy, vertical: true } });
 
-    const ay = 1216;
-    text("TXT_SIDE", "AI_IS_X (clic: 0=IA es O, 1=IA es X)", 96, ay - 8, 16, "#80ff80");
+    const ay = 1312;
+    text("TXT_SIDE", "AI_IS_X (clic: 0=IA es O, 1=IA es X)", 96, ay - 88, 16, "#80ff80");
     comps.push({ id: "AI_SIDE", type: "logicInput", pins: ["AI_IS_X"], options: { x: 96, y: ay } });
-    text("TXT_AIMOVE", "AI_MOVE = TURNO DE LA IA (mantener pulsado)", 480, ay - 8, 16, "#80c0ff");
+    text("TXT_AIMOVE", "AI_MOVE = TURNO DE LA IA (mantener pulsado)", 480, ay - 88, 16, "#80c0ff");
     comps.push({ id: "AI_MOVE", type: "pushswitch", pins: ["+5V", "AI_RAW"], options: { x: 480, y: ay } });
-    comps.push({ id: "AI_RPD", type: "resistor", value: "4.7k", pins: ["AI_RAW", "GND"], options: { x: 544, y: ay + 32 } });
-    comps.push({ id: "AI_RS", type: "resistor", value: "1k", pins: ["AI_RAW", "AI_DB"], options: { x: 608, y: ay } });
-    comps.push({ id: "AI_CD", type: "capacitor", value: "1u", pins: ["AI_DB", "GND"], options: { x: 672, y: ay + 32 } });
-    comps.push({ id: "AI_INV1", type: "InvertingSchmittElm", pins: ["AI_DB", "AI_NDB"], options: { x: 736, y: ay } });
-    comps.push({ id: "AI_INV2", type: "InvertingSchmittElm", pins: ["AI_NDB", "AI_PULSE"], options: { x: 816, y: ay } });
+    comps.push({ id: "AI_RPD", type: "resistor", value: "4.7k", pins: ["AI_RAW", "GND"], options: { x: 544, y: ay, vertical: true } });
+    comps.push({ id: "AI_RS", type: "resistor", value: "1k", pins: ["AI_RAW", "AI_DB"], options: { x: 544, y: ay } });
+    comps.push({ id: "AI_CD", type: "capacitor", value: "1u", pins: ["AI_DB", "GND"], options: { x: 608, y: ay, vertical: true } });
+    comps.push({ id: "AI_INV1", type: "InvertingSchmittElm", pins: ["AI_DB", "AI_NDB"], options: { x: 608, y: ay } });
+    comps.push({ id: "AI_INV2", type: "InvertingSchmittElm", pins: ["AI_NDB", "AI_PULSE"], options: { x: 672, y: ay } });
 
     // Match / end-of-game status LEDs
-    text("TXT_STATUS", "RESULTADO", 1120, cy - 8, 16, "#ffff80");
-    text("TXT_WINX", "Gana X", 1120, cy + 88, 15, "#80ff80");
-    text("TXT_WINO", "Gana O", 1312, cy + 88, 15, "#ff8080");
-    text("TXT_FULL", "Empate", 1504, cy + 88, 15, "#ffff80");
+    text("TXT_STATUS", "RESULTADO", 1280, cy - 88, 16, "#ffff80");
+    text("TXT_WINX", "Gana X", 1280, cy + 104, 15, "#80ff80");
+    text("TXT_WINO", "Gana O", 1472, cy + 104, 15, "#ff8080");
+    text("TXT_FULL", "Empate", 1664, cy + 104, 15, "#ffff80");
     for (const [sig, x, color] of [
-        ["WIN_X", 1120, { cr: 0, cg: 1, cb: 0 }],
-        ["WIN_O", 1312, { cr: 1, cg: 0, cb: 0 }],
-        ["FULL", 1504, { cr: 1, cg: 1, cb: 0 }],
+        ["WIN_X", 1280, { cr: 0, cg: 1, cb: 0 }],
+        ["WIN_O", 1472, { cr: 1, cg: 0, cb: 0 }],
+        ["FULL", 1664, { cr: 1, cg: 1, cb: 0 }],
     ] as const) {
         comps.push({ id: `RL_${sig}`, type: "resistor", value: "330", pins: [sig, `L_${sig}`], options: { x, y: cy } });
-        comps.push({ id: `LED_${sig}`, type: "led", pins: [`L_${sig}`, "GND"], options: { ...color, x: x + 64, y: cy } });
+        comps.push({ id: `LED_${sig}`, type: "led", pins: [`L_${sig}`, "GND"], options: { ...color, x: x + 64, y: cy, vertical: true } });
     }
 
-    text("TXT_MEM", "MEMORIA DE CELDAS (74HC74 síncronos)", 2752, 184, 18, "#ffff80");
-    text("TXT_CTRL", "CONTROL DE TURNO / MCLK", 4064, 184, 18, "#ffff80");
-    text("TXT_WINDET", "DETECCIÓN DE 3 EN RAYA / EMPATE", 4064, 1040, 18, "#ffff80");
+    text("TXT_MEM", "MEMORIA DE CELDAS (74HC74 síncronos)", 2368, 192, 18, "#ffff80");
+    text("TXT_CTRL", "CONTROL DE TURNO / MCLK", 3400, 192, 18, "#ffff80");
+    text("TXT_WINDET", "DETECCIÓN DE 3 EN RAYA / EMPATE", 3400, 768, 18, "#ffff80");
     comps.push({
         id: "CTRL", type: "subcircuit",
         pins: subcktPins(specs.TTT_GameCtrl, p => /^SEL_(\d)$/.test(p) ? `SEL_${p.slice(4)}` : p),
-        options: { model: "TTT_GameCtrl", sy: specs.TTT_GameCtrl.sy, x: 4064, y: 208 },
+        options: { model: "TTT_GameCtrl", sy: specs.TTT_GameCtrl.sy, x: 3400, y: 288 },
     });
     comps.push({
         id: "WINDET", type: "subcircuit",
         pins: subcktPins(specs.TTT_WinDetect, p => p),
-        options: { model: "TTT_WinDetect", sy: specs.TTT_WinDetect.sy, x: 4064, y: 1072 },
+        options: { model: "TTT_WinDetect", sy: specs.TTT_WinDetect.sy, x: 3400, y: 832 },
     });
 
-    text("TXT_L1", "CAPA 1 ANALÓGICA — 20 neuronas ocultas TL074 (367 trimpots + 1N4148 ReLU)", 384, 1888, 20, "#ffff80");
-    text("TXT_L2", "CAPA 2 ANALÓGICA — 9 salidas TL074 (178 trimpots) + clamp BAT85 de ocupadas", 384, 5984, 20, "#ffff80");
-    text("TXT_WTA", "LM339 Winner-Take-All + Prioridad 74HC", 1824, 5984, 20, "#ffff80");
+    text("TXT_L1", "CAPA 1 ANALÓGICA — 20 neuronas ocultas TL074 (367 trimpots + 1N4148 ReLU)", 384, 1712, 20, "#ffff80");
+    text("TXT_L2", "CAPA 2 ANALÓGICA — 9 salidas TL074 (178 trimpots) + clamp BAT85 de ocupadas", 384, 6224, 20, "#ffff80");
+    text("TXT_WTA", "LM339 Winner-Take-All + Prioridad 74HC", 1920, 6380, 18, "#ffff80");
 
     // Analog core below the board
     const yBase = 1920;
@@ -808,7 +817,7 @@ export async function generateTttPlayable() {
         comps.push({
             id: `HN${h}`, type: "subcircuit",
             pins: subcktPins(sp, p => p === "V1" ? `V1_${h}` : p === "H" ? `H_${h}` : /^([XO])(\d)$/.test(p) ? `${p[0]}_${p[1]}` : p),
-            options: { model: name, sy: sp.sy, x: 384 + (h % 4) * 384, y: yBase + Math.floor(h / 4) * 800 },
+            options: { model: name, sy: sp.sy, x: 384 + (h % 4) * 384, y: yBase + Math.floor(h / 4) * 864 },
         });
     }
     for (let j = 0; j < 9; j++) {
@@ -816,25 +825,33 @@ export async function generateTttPlayable() {
         comps.push({
             id: `OUT${j}`, type: "subcircuit",
             pins: subcktPins(sp, p => p === "V2" ? `V2_${j}` : p === "OCC" ? `OCC_${j}` : /^H(\d+)$/.test(p) ? `H_${p.slice(1)}` : p),
-            options: { model: name, sy: sp.sy, x: 384 + (j % 3) * 448, y: yBase + 4100 + Math.floor(j / 3) * 880 },
+            options: { model: name, sy: sp.sy, x: 384 + (j % 3) * 448, y: yBase + 4528 + Math.floor(j / 3) * 960 },
         });
     }
-    comps.push({ id: "CAND", type: "subcircuit", pins: subcktPins(specs.TTT_CandGate, p => p), options: { model: "TTT_CandGate", sy: specs.TTT_CandGate.sy, x: 1824, y: yBase + 4100 } });
-    comps.push({ id: "WTA", type: "subcircuit", pins: subcktPins(specs.TTT_WTA, p => p), options: { model: "TTT_WTA", sy: specs.TTT_WTA.sy, x: 1824, y: yBase + 5000 } });
+    comps.push({ id: "CAND", type: "subcircuit", pins: subcktPins(specs.TTT_CandGate, p => p), options: { model: "TTT_CandGate", sy: specs.TTT_CandGate.sy, x: 1888, y: yBase + 4528 } });
+    comps.push({ id: "WTA", type: "subcircuit", pins: subcktPins(specs.TTT_WTA, p => p), options: { model: "TTT_WTA", sy: specs.TTT_WTA.sy, x: 1888, y: yBase + 5528 } });
     comps.push({
         id: "PRIO", type: "subcircuit",
         pins: (prio.externalPinOrder as string[]).map(p => /^C(\d)$/.test(p) ? `CAND_${p.slice(1)}` : /^SEL(\d)$/.test(p) ? `SEL_${p.slice(3)}` : p === "VCC" ? "+5V" : p),
-        options: { model: "TTT_Priority9", sy: 9, x: 2304, y: yBase + 4100 },
+        options: { model: "TTT_Priority9", sy: 9, x: 2432, y: yBase + 4528 },
     });
     for (let j = 0; j < 9; j++)
-        comps.push({ id: `OUT_SEL${j}`, type: "logicOutput", pins: [`SEL_${j}`], options: { x: 2688, y: yBase + 4100 + j * 48 } });
+        comps.push({ id: `OUT_SEL${j}`, type: "logicOutput", pins: [`SEL_${j}`], options: { x: 2816, y: yBase + 4416 + j * 48 } });
+
+    // Leave a clean left/top margin for the auto-routed global supply rails (+5V / +12V / -12V)
+    // so their stubs never cross section titles or the first button column.
+    for (const c of comps) {
+        if (c.options && typeof c.options.x === "number") c.options.x += 96;
+        if (c.options && typeof c.options.y === "number") c.options.y += 64;
+    }
 
     const built = await buildFromNetlist({
         title: "Analog Neural Tic-Tac-Toe — Full Playable Board (invencible)",
         timeStep: 1e-5,
-        view: { scale: 0.5, x: 24, y: 16 },
+        view: { scale: 0.42, x: 64, y: 64 },
         supplies: { "+12V": 12, "-12V": -12, "+5V": 5 },
         decoupling: false,
+        maxWireSpan: 640,
         allowSinglePinNets: ["VMAX", "VTH", "VMAX_RAW", ...Array.from({ length: w.H }, (_, h) => `V1_${h}`)],
         customChipModels: allModels,
         components: comps,
@@ -955,7 +972,7 @@ function packUnits(part: string, units: Array<Omit<PackedUnit, "unit">>, startIn
 /** Physical DIP-14 packing + exact BOM + complete trimpot, Rbal, passive & pin-by-pin wiring tables derived from the netlist. */
 export async function buildTttHardwareTables() {
     const w = loadTttWeights();
-    const { specs } = buildTttModels(w);
+    const { specs } = await buildTttModels(w);
     const prio = await getTttPriorityChip();
     const playable = await generateTttPlayable();
     const comps: any[] = (playable as any).components;

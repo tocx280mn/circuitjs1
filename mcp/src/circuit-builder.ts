@@ -26,6 +26,7 @@ import { WireElm } from "../../ts/WireElm";
 import { Point } from "../../ts/Point";
 import { TextElm } from "../../ts/TextElm";
 import { UIManager } from "../../ts/UIManager";
+import { setOrthoPosition, measureElementBox, measureBodyBox, routeNetlist, type Box } from "./ortho-layout";
 
 export interface NetlistComponent {
     id: string;
@@ -57,6 +58,8 @@ export interface NetlistSpec {
     customChipModels?: string;
     /** Nets with more unique pins than this use EDA-style net labels (LabeledNodeElm) instead of long bus wires. Default 8; Infinity forces all-wire routing. */
     busLabelThreshold?: number;
+    /** Max Manhattan distance (px) wired directly; farther clusters join via shared net labels (default Infinity). */
+    maxWireSpan?: number;
     /** Explicit net names allowed to have only 1 connected pin (e.g. an intentionally unconnected test pad). */
     allowSinglePinNets?: string[];
     /** Optional initial browser viewport saved as vw="scale tx ty" so large schematics open on the control panel. */
@@ -99,6 +102,7 @@ interface Primitive {
     category: number; // layout column group: 0 inputs/supplies, 1 passives/small, 2 chips/opamps, 3 outputs
     width: number;
     height: number;
+    vertical?: boolean;
 }
 
 interface DipGate {
@@ -446,7 +450,7 @@ export async function buildFromNetlist(spec: NetlistSpec): Promise<BuiltCircuit>
     const pinTable: BuiltCircuit["pinTable"] = [];
     let auxRes = 0, auxInv = 0;
 
-    const makePrim = (ref: string, className: string, flags: number, attrs: Record<string, string | number | boolean>, nets: string[], category: number, w = 64, h = 64): Primitive => {
+    const makePrim = (ref: string, className: string, flags: number, attrs: Record<string, string | number | boolean>, nets: string[], category: number, w = 64, h = 64, vertical = false): Primitive => {
         const ce: any = CirSim.constructElement(className, 0, 0);
         const doc = document.implementation.createDocument(null, "cir", null);
         const el: any = doc.createElement(ce.getXmlDumpType());
@@ -460,7 +464,7 @@ export async function buildFromNetlist(spec: NetlistSpec): Promise<BuiltCircuit>
         const posts = ce.getPostCount();
         if (nets.length !== posts)
             throw new Error(`${ref} (${className}): expected ${posts} nets, got ${nets.length}`);
-        return { ref, className, flags, attrs, nets, ce, category, width: Math.max(64, w), height: Math.max(64, h) };
+        return { ref, className, flags, attrs, nets, ce, category, width: Math.max(64, w), height: Math.max(64, h), vertical };
     };
 
     const textAnnotations: TextElm[] = [];
@@ -615,7 +619,7 @@ export async function buildFromNetlist(spec: NetlistSpec): Promise<BuiltCircuit>
             case "subcircuit": {
                 if (!opt.model) throw new Error(`${c.id}: subcircuit requires options.model (name defined in customChipModels)`);
                 const sy = Math.max(2, Number(opt.sy ?? 4));
-                prims.push(makePrim(c.id, "SubcircuitElm", 1, { mo: opt.model, hv: opt.hiV ?? 5 }, p, 2, 96, (sy + 1) * 32 + 16));
+                prims.push(makePrim(c.id, "SubcircuitElm", opt.small ? 1 : 0, { mo: opt.model, hv: opt.hiV ?? 5 }, p, 2, 96, (sy + 1) * 32 + 16));
                 break;
             }
             case "customlogic": {
@@ -633,24 +637,18 @@ export async function buildFromNetlist(spec: NetlistSpec): Promise<BuiltCircuit>
                 }
             }
         }
+        if (opt.vertical) {
+            for (let i = prims.length - 1; i >= 0 && prims[i].ref === c.id; i--) prims[i].vertical = true;
+        }
     }
 
     // Layout: explicit (options.x/y) placements first reserve their REAL post bounding boxes;
     // auto-placed primitives (rails, decoupling, unpositioned parts) never overlap reserved boxes.
-    type Box = { x1: number; y1: number; x2: number; y2: number };
     const reserved: Box[] = [];
-    const measureBox = (pr: Primitive, px: number, py: number, w: number, h: number): Box => {
-        const ce = pr.ce;
-        ce.setPosition(px, py, px + w, py + Math.max(0, h - 48));
-        ce.setPoints();
-        let x1 = px - 16, y1 = py - 16, x2 = px + w + 16, y2 = py + h + 16;
-        for (let i = 0; i < ce.getPostCount(); i++) {
-            const p = ce.getPost(i);
-            x1 = Math.min(x1, p.x - 32); y1 = Math.min(y1, p.y - 32);
-            x2 = Math.max(x2, p.x + 32); y2 = Math.max(y2, p.y + 32);
-        }
-        return { x1, y1, x2, y2 };
-    };
+    const bodyBoxes: Box[] = [];
+    const optAllowOverlap = (o: any) => o?.allowOverlap === true;
+    const measureBox = (pr: Primitive, px: number, py: number, w: number, _h: number): Box =>
+        measureElementBox(pr.ce, px, py, w, 32, pr.vertical ?? false);
     const overlaps = (b: Box) => reserved.some(r => b.x1 < r.x2 && b.x2 > r.x1 && b.y1 < r.y2 && b.y2 > r.y1);
     const dimOf = (pr: Primitive) => ({
         w: Math.max(64, Math.ceil(pr.width / 16) * 16),
@@ -665,6 +663,31 @@ export async function buildFromNetlist(spec: NetlistSpec): Promise<BuiltCircuit>
             const px = Math.round(ex / 16) * 16, py = Math.round(ey / 16) * 16;
             const { w, h } = dimOf(pr);
             const box = measureBox(pr, px, py, w, h);
+            const bb = measureBodyBox(pr.ce, px, py, w, pr.vertical ?? false);
+            if (!optAllowOverlap(comp?.options) && !(pr.ce.getPostCount?.() === 1 && pr.ce.isGroundElm?.())) {
+                const hi = bodyBoxes.findIndex((r, ri) => {
+                    const prev = placed[ri];
+                    if (prev?.prim.ce?.isGroundElm?.() || prev?.prim.ce?.getPostCount?.() === 1) return false;
+                    return bb.x1 < r.x2 && bb.x2 > r.x1 && bb.y1 < r.y2 && bb.y2 > r.y1;
+                });
+                if (hi >= 0) {
+                    const hit = placed[hi]!;
+                    const hitCe = hit.prim.ce;
+                    const curPosts = Array.from({ length: pr.ce.getPostCount?.() ?? 0 }, (_, i) => ({ i, pt: pr.ce.getPost(i) }));
+                    const prevPosts = Array.from({ length: hitCe.getPostCount?.() ?? 0 }, (_, i) => ({ i, pt: hitCe.getPost(i) }));
+                    for (const cp of curPosts) {
+                        for (const pp of prevPosts) {
+                            const cn = isGroundNet(pr.nets[cp.i]) ? "GND" : pr.nets[cp.i];
+                            const pn = isGroundNet(hit.prim.nets[pp.i]) ? "GND" : hit.prim.nets[pp.i];
+                            if (cn && pn && cn !== pn && cp.pt?.x === pp.pt?.x && cp.pt?.y === pp.pt?.y) {
+                                throw new Error(`PLACEMENT_PIN_OVERLAP at (${cp.pt.x},${cp.pt.y}): ${hit.prim.ref} pin ${pp.i} [${pn}] collides with ${pr.ref} pin ${cp.i} [${cn}]`);
+                            }
+                        }
+                    }
+                    throw new Error(`EXPLICIT_BOX_OVERLAP: ${pr.ref} at (${px},${py}) overlaps ${hit.prim.ref} at (${hit.x},${hit.y}). Increase explicit x/y spacing.`);
+                }
+            }
+            bodyBoxes.push(bb);
             reserved.push(box);
             placed.push({ prim: pr, x: px, y: py, w, h, box });
         } else autoPrims.push(pr);
@@ -685,6 +708,7 @@ export async function buildFromNetlist(spec: NetlistSpec): Promise<BuiltCircuit>
                 px = Math.round(cursorX / 16) * 16; py = Math.round(colY / 16) * 16;
                 box = measureBox(pr, px, py, w, h);
             }
+            bodyBoxes.push(measureBodyBox(pr.ce, px, py, w, pr.vertical ?? false));
             reserved.push(box);
             placed.push({ prim: pr, x: px, y: py, w, h, box });
             colY += Math.max(h, box.y2 - py) + 48;
@@ -714,8 +738,7 @@ export async function buildFromNetlist(spec: NetlistSpec): Promise<BuiltCircuit>
 
     for (const pl of placed) {
         const ce = pl.prim.ce;
-        ce.setPosition(pl.x, pl.y, pl.x + pl.w, pl.y + Math.max(0, pl.h - 48));
-        ce.setPoints();
+        setOrthoPosition(ce, pl.x, pl.y, pl.w, pl.prim.vertical ?? false);
         for (let i = 0; i < pl.prim.nets.length; i++) {
             const pt = ce.getPost(i);
             addNetPoint(pl.prim.nets[i], pt, pl.prim.ref, i, ce);
@@ -748,191 +771,15 @@ export async function buildFromNetlist(spec: NetlistSpec): Promise<BuiltCircuit>
     };
     hc.app.ui.getCircuitBounds = () => bounds;
 
-    // Route short/local nets first, high-fanout buses last (standard autorouting order)
-    const netOrder = [...netPoints.entries()].map(([net, pts]) => {
-        let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
-        for (const p of pts) { x1 = Math.min(x1, p.x); y1 = Math.min(y1, p.y); x2 = Math.max(x2, p.x); y2 = Math.max(y2, p.y); }
-        return { net, pts, fanout: new Set(pts.map(p => `${p.x},${p.y}`)).size, perim: (x2 - x1) + (y2 - y1) };
-    }).sort((a, b) => (a.fanout - b.fanout) || (a.perim - b.perim));
-    const wideBounds = { x: bounds.x - 1024, y: bounds.y - 1024, width: bounds.width + 2048, height: bounds.height + 2048 };
-    const busLabelThreshold = spec.busLabelThreshold ?? 8;
-    for (const { net, pts } of netOrder) {
-        // Deduplicate identical coordinates
-        const uniq: Point[] = [];
-        const seen = new Set<string>();
-        for (const pt of pts) {
-            const k = `${pt.x},${pt.y}`;
-            if (!seen.has(k)) { seen.add(k); uniq.push(pt); }
-        }
-        if (uniq.length === 0) continue;
-        if (uniq.length > busLabelThreshold) {
-            // High-fanout bus: short outward stub + LabeledNodeElm per pin (LabeledNodeElm.labelList joins same-name nets in MNA)
-            for (const pt of uniq) {
-                const own = postOwner.get(`${pt.x},${pt.y}`);
-                const ce = own?.ce;
-                let dx = -1, dy = 0;
-                if (ce?.pins?.[own!.pin]) {
-                    const side = ce.pins[own!.pin].side;
-                    if (side === 0) { dx = 0; dy = -1; } else if (side === 1) { dx = 0; dy = 1; }
-                    else if (side === 3) { dx = 1; dy = 0; } else { dx = -1; dy = 0; }
-                } else if (ce) {
-                    const cx = (ce.x + ce.x2) / 2, cy = (ce.y + ce.y2) / 2;
-                    if (Math.abs(pt.x - cx) >= Math.abs(pt.y - cy)) dx = pt.x < cx ? -1 : 1, dy = 0;
-                    else dx = 0, dy = pt.y < cy ? -1 : 1;
-                }
-                let tip = new Point(pt.x + dx * 32, pt.y + dy * 32);
-                if (overlaps({ x1: tip.x - 4, y1: tip.y - 4, x2: tip.x + 4, y2: tip.y + 4 })) tip = new Point(pt.x, pt.y);
-                if (tip.x !== pt.x || tip.y !== pt.y) {
-                    const w = new WireElm(pt.x, pt.y);
-                    w.setPosition(pt.x, pt.y, tip.x, tip.y);
-                    w.setPoints();
-                    elms.push(w);
-                }
-                const ln: any = CirSim.constructElement("LabeledNodeElm", tip.x, tip.y);
-                ln.setPosition(tip.x, tip.y, tip.x + dx * 32, tip.y + dy * 32);
-                ln.text = net;
-                ln.setPoints();
-                elms.push(ln);
-            }
-            continue;
-        }
-        if (uniq.length === 1) {
-            // Single-point net (e.g. an output only probed by name): add a LabeledNodeElm so it is visible & probeable
-            const ln: any = CirSim.constructElement("LabeledNodeElm", uniq[0].x, uniq[0].y);
-            ln.setPosition(uniq[0].x, uniq[0].y, uniq[0].x + 32, uniq[0].y);
-            ln.text = net;
-            ln.setPoints();
-            elms.push(ln);
-            continue;
-        }
-        // Prim's MST over all already-connected vertices of THIS net (posts + routed corners),
-        // emitting plain WireElm per orthogonal segment so every junction is a real electrical node.
-        const connected: Point[] = [uniq[0]];
-        const pending = new Set<number>(uniq.map((_, i) => i).slice(1));
-        const netSegs: Array<[Point, Point]> = [];
-        (UIManager as any).theUI = hc.app.ui;
-        while (pending.size > 0) {
-            let bestA: Point | null = null, bestB = -1, bestD = Infinity;
-            for (const a of connected) {
-                for (const b of pending) {
-                    const d = Math.abs(a.x - uniq[b].x) + Math.abs(a.y - uniq[b].y);
-                    if (d < bestD) { bestD = d; bestA = a; bestB = b; }
-                }
-            }
-            const target = uniq[bestB];
-            const a0 = bestA!, b0 = target;
-            const gs = new Point(Math.round(a0.x / 16) * 16, Math.round(a0.y / 16) * 16);
-            const gt = new Point(Math.round(b0.x / 16) * 16, Math.round(b0.y / 16) * 16);
-            let mid: Point[] | null = null;
-            if (gs.x === gt.x && gs.y === gt.y) mid = [gs];
-            for (const bnds of [bounds, wideBounds]) {
-                if (mid) break;
-                try {
-                    const router = new WireRouter();
-                    router.initGrid({ x: gs.x, y: gs.y, x2: gt.x, y2: gt.y } as any, 16, elms, bnds);
-                    // Allow starting/ending on our own net's existing vertices (marked as obstacle points)
-                    router.clearPoint(gs.x, gs.y);
-                    router.clearPoint(gt.x, gt.y);
-                    if (a0.x % 16 === 0 && a0.y % 16 === 0) router.clearPoint(a0.x, a0.y);
-                    if (b0.x % 16 === 0 && b0.y % 16 === 0) router.clearPoint(b0.x, b0.y);
-                    const routed = router.routeWire(gs.x, gs.y, gt.x, gt.y);
-                    // routeWire returns [start, ...interiorCorners, goal] already on the 16px grid
-                    if (routed.length >= 2) mid = routed;
-                } catch { /* try wider bounds */ }
-            }
-            if (!mid) {
-                throw new Error(`ROUTING_FAILED on net "${net}": no collision-free 16px path from (${a0.x},${a0.y}) to (${b0.x},${b0.y}). Increase component spacing.`);
-            }
-            // Canonical orthogonal stubs (<=8px): ALWAYS bend at (exactPin.x, grid.y) so two routes
-            // to the same off-grid native post produce identical stubs (no micro wire cycles).
-            const path: Point[] = [];
-            if (a0.x !== gs.x || a0.y !== gs.y) path.push(a0, new Point(a0.x, gs.y));
-            path.push(...mid);
-            if (b0.x !== gt.x || b0.y !== gt.y) path.push(new Point(b0.x, gt.y), b0);
-            // Clean consecutive duplicates
-            const clean: Point[] = [];
-            for (const pt of path) {
-                const last = clean[clean.length - 1];
-                if (!last || last.x !== pt.x || last.y !== pt.y) clean.push(pt);
-            }
-            for (let s = 0; s + 1 < clean.length; s++) {
-                netSegs.push([clean[s], clean[s + 1]]);
-                if (s > 0) connected.push(new Point(clean[s].x, clean[s].y));
-            }
-            connected.push(new Point(target.x, target.y));
-            pending.delete(bestB);
-        }
-        // Split every orthogonal segment at same-net vertices AND HxV interior crossings so every
-        // T-junction/crossing is a real shared WireElm post in MNA; dedup + union-find prunes any cycle.
-        const vertexKeys = new Set<string>();
-        const vertexPts = new Map<string, Point>();
-        const vkey = (p: Point) => `${p.x},${p.y}`;
-        for (const [a, b] of netSegs) {
-            for (const p of [a, b]) { vertexKeys.add(vkey(p)); vertexPts.set(vkey(p), p); }
-        }
-        for (let i = 0; i < netSegs.length; i++) {
-            for (let j = i + 1; j < netSegs.length; j++) {
-                const [a, b] = netSegs[i], [c, d] = netSegs[j];
-                const abH = a.y === b.y, cdH = c.y === d.y;
-                if (abH === cdH) continue;
-                const [h1, h2] = abH ? [a, b] : [c, d];
-                const [v1, v2] = abH ? [c, d] : [a, b];
-                const ix = v1.x, iy = h1.y;
-                if (ix > Math.min(h1.x, h2.x) && ix < Math.max(h1.x, h2.x) &&
-                    iy > Math.min(v1.y, v2.y) && iy < Math.max(v1.y, v2.y)) {
-                    const p = new Point(ix, iy);
-                    vertexKeys.add(vkey(p)); vertexPts.set(vkey(p), p);
-                }
-            }
-        }
-        const edgeMap = new Map<string, [string, string, Point, Point]>();
-        for (const [a, b] of netSegs) {
-            const horiz = a.y === b.y;
-            const onSeg = [...vertexKeys].filter(k => {
-                const p = vertexPts.get(k)!;
-                if (horiz) return p.y === a.y && p.x > Math.min(a.x, b.x) && p.x < Math.max(a.x, b.x);
-                return p.x === a.x && p.y > Math.min(a.y, b.y) && p.y < Math.max(a.y, b.y);
-            }).map(k => vertexPts.get(k)!).sort((p, q) => horiz ? p.x - q.x : p.y - q.y);
-            const chain = [a, ...onSeg, b];
-            for (let s = 0; s + 1 < chain.length; s++) {
-                const p = chain[s], q = chain[s + 1];
-                if (p.x === q.x && p.y === q.y) continue;
-                const kp = vkey(p), kq = vkey(q);
-                const ek = kp < kq ? `${kp}|${kq}` : `${kq}|${kp}`;
-                if (!edgeMap.has(ek)) edgeMap.set(ek, [kp, kq, p, q]);
-            }
-        }
-        const parent = new Map<string, string>();
-        const find = (x: string): string => {
-            let r = x;
-            while (parent.get(r) && parent.get(r) !== r) r = parent.get(r)!;
-            let cur = x;
-            while (cur !== r) { const nxt = parent.get(cur)!; parent.set(cur, r); cur = nxt; }
-            return r;
-        };
-        for (const [kp, kq, p, q] of edgeMap.values()) {
-            for (const end of [p, q]) {
-                const own = postOwner.get(vkey(end));
-                if (own && own.net !== net) {
-                    throw new Error(`ROUTING_PIN_SHORT on net "${net}": wire endpoint (${end.x},${end.y}) touches ${own.ref} pin ${own.pin} [${own.net}]`);
-                }
-            }
-            const rp = find(kp), rq = find(kq);
-            if (rp === rq) continue; // cycle edge -> skip (connectivity already guaranteed)
-            parent.set(rp, rq);
-            const w = new WireElm(p.x, p.y);
-            w.setPosition(p.x, p.y, q.x, q.y);
-            w.setPoints();
-            elms.push(w);
-        }
-        // Add one net label per multi-point net at the leftmost point for readability & probing
-        const anchor = [...uniq].sort((a, b) => a.x - b.x || a.y - b.y)[0];
-        const ln: any = CirSim.constructElement("LabeledNodeElm", anchor.x, anchor.y);
-        ln.setPosition(anchor.x, anchor.y, anchor.x, anchor.y - 16);
-        ln.text = net;
-        ln.setPoints();
-        elms.push(ln);
-    }
+    routeNetlist({
+        elms, netPoints, postOwner,
+        bounds: { x1: bounds.x, y1: bounds.y, x2: bounds.x + bounds.width, y2: bounds.y + bounds.height },
+        busLabelThreshold: spec.busLabelThreshold ?? 8,
+        maxWireSpan: spec.maxWireSpan ?? Infinity,
+        addNetLabels: true,
+        allowLabelFallback: true,
+        labelRoutedNets: true,
+    });
 
     // Serialize to native CircuitJS1 XML
     hc.app.elmList.push(...elms);

@@ -29,7 +29,7 @@ export function makeHeadlessApp(): any {
         onTimeStep: () => {}, register: (CirSim.prototype as any).register,
         registerLazy: (CirSim.prototype as any).registerLazy,
         registerDumpTypes: (CirSim.prototype as any).registerDumpTypes,
-        gridSize: 8, snapGrid: (z: number) => Math.round(z / 8) * 8,
+        gridSize: 16, snapGrid: (z: number) => Math.round(z / 16) * 16,
         stop: (s: string) => { app.stopMessage = s; },
         addWidgetToVerticalPanel: () => {}, removeWidgetFromVerticalPanel: () => {}, mouse: stub,
         deleteSliders: () => {}, getrand: (x: number) => Math.floor(Math.random() * x),
