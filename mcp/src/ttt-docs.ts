@@ -52,7 +52,7 @@ export async function exportTttDocs(outDir = resolve(process.cwd(), "../docs/ttt
     const bomMd = [
         "# Lista de materiales (BOM) — Tres en Raya Neuronal Analógico",
         "",
-        `_Generado automáticamente desde el netlist verificado (\`routingVerified=true\`, ${playable.expectedNetCount}/${playable.actualNodeCount} redes)._`,
+        `_Generado automáticamente desde el netlist físico verificado (\`routingVerified=true\`; el esquemático de simulación añade LEDs de pantalla/HUD que no forman parte de esta lista)._`,
         "",
         `**Totales**: ${tables.totals.dipIcs} CI DIP-14 (${tables.totals.tl074}× TL074CN, ${tables.totals.lm339}× LM339N, ${tables.totals.logicDips}× lógica 74HC), ${tables.totals.trimpots} trimpots multivuelta, ${tables.totals.resistors} resistencias, ${tables.totals.diodes1N4148}× 1N4148, ${tables.totals.diodesBAT85}× BAT85, ${tables.totals.leds} LEDs.`,
         "",

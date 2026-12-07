@@ -78,6 +78,8 @@ export class HeadlessCircuit {
     app: any;
     sim: any;
     timeStep = 5e-6;
+    /** Browser Simulation Speed scrollbar value written to exported XML (117 = CircuitJS1 default). */
+    speedBar = 117;
     sourceFormat: "xml" | "text" = "text";
     analyzed = false;
     loadWarnings: string[] = [];
@@ -547,9 +549,18 @@ export class HeadlessCircuit {
     toXml(): string {
         this.activate();
         ModelRegistry.clearAllDumpedFlags();
-        const ser = new CircuitXMLSerializer(this.app);
-        ser.saveState = false;
-        return ser.dumpCircuit();
+        // makeHeadlessApp() stubs getIterCount()=1e4 for fast batch runs; never export that as
+        // browser speed (ic=10000 pins the browser speed bar at max) or minTimeStep=0.
+        const prevGetIter = this.app.getIterCount;
+        this.app.getIterCount = () => 0.1 * Math.exp((this.speedBar - 61) / 24);
+        if (!(this.sim.minTimeStep > 0)) this.sim.minTimeStep = 50e-12;
+        try {
+            const ser = new CircuitXMLSerializer(this.app);
+            ser.saveState = false;
+            return ser.dumpCircuit();
+        } finally {
+            this.app.getIterCount = prevGetIter;
+        }
     }
 }
 

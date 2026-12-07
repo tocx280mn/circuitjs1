@@ -117,6 +117,9 @@ export class CircuitXMLSerializer {
         CircuitXMLSerializer.dumpAttr(root, "mts", sim.minTimeStep);
         if (sim.solverType !== 0)
             CircuitXMLSerializer.dumpAttr(root, "st", sim.solverType);
+        const tr = this.app.transform;
+        if (tr && Number.isFinite(tr[0]) && tr[0] > 0)
+            CircuitXMLSerializer.dumpAttr(root, "vw", `${+tr[0].toFixed(6)} ${Math.round(tr[4])} ${Math.round(tr[5])}`);
 
         for (const ce of this.app.elmList) {
             const elem = doc.createElement(ce.getXmlDumpType());

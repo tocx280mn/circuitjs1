@@ -24,6 +24,7 @@ import { CircuitXMLSerializer } from "../../ts/CircuitXMLSerializer";
 import { WireRouter } from "../../ts/WireRouter";
 import { WireElm } from "../../ts/WireElm";
 import { Point } from "../../ts/Point";
+import { TextElm } from "../../ts/TextElm";
 import { UIManager } from "../../ts/UIManager";
 
 export interface NetlistComponent {
@@ -58,6 +59,8 @@ export interface NetlistSpec {
     busLabelThreshold?: number;
     /** Explicit net names allowed to have only 1 connected pin (e.g. an intentionally unconnected test pad). */
     allowSinglePinNets?: string[];
+    /** Optional initial browser viewport saved as vw="scale tx ty" so large schematics open on the control panel. */
+    view?: { scale: number; x?: number; y?: number };
     components: NetlistComponent[];
 }
 
@@ -460,6 +463,7 @@ export async function buildFromNetlist(spec: NetlistSpec): Promise<BuiltCircuit>
         return { ref, className, flags, attrs, nets, ce, category, width: Math.max(64, w), height: Math.max(64, h) };
     };
 
+    const textAnnotations: TextElm[] = [];
     for (const c of components) {
         const t = c.type.toLowerCase();
         const opt = c.options ?? {};
@@ -563,6 +567,15 @@ export async function buildFromNetlist(spec: NetlistSpec): Promise<BuiltCircuit>
         const p = Array.isArray(c.pins) ? c.pins : Object.values(c.pins ?? {});
         const v = c.value;
         switch (t) {
+            case "text": {
+                const te = new TextElm(Math.round((opt.x ?? 0) / 16) * 16, Math.round((opt.y ?? 0) / 16) * 16);
+                te.text = String(v ?? opt.text ?? "");
+                te.size = Number(opt.size ?? 18);
+                if (opt.color) te.color = String(opt.color);
+                te.split();
+                textAnnotations.push(te);
+                break;
+            }
             case "wirelink": prims.push(makePrim(c.id, "WireElm", 0, {}, [p[0], p[1]], 1, 64, 0)); break;
             case "resistor":
             case "r": prims.push(makePrim(c.id, "ResistorElm", 0, { r: parseEng(v, 1000) }, [p[0], p[1]], 1)); break;
@@ -709,6 +722,7 @@ export async function buildFromNetlist(spec: NetlistSpec): Promise<BuiltCircuit>
         }
         elms.push(ce);
     }
+    elms.push(...textAnnotations);
 
     // Ground symbols directly on GND posts (one per GND connection point keeps GND visually explicit & clean)
     const groundPts = netPoints.get("GND") ?? [];
@@ -924,6 +938,10 @@ export async function buildFromNetlist(spec: NetlistSpec): Promise<BuiltCircuit>
     hc.app.elmList.push(...elms);
     hc.app.ui.elmList = hc.app.elmList;
     hc.sim.maxTimeStep = spec.timeStep ?? 5e-6;
+    if (spec.view && spec.view.scale > 0) {
+        const sc = spec.view.scale;
+        hc.app.transform = [sc, 0, 0, sc, spec.view.x ?? 0, spec.view.y ?? 0];
+    }
     const xmlText = hc.toXml();
 
     // Verify routed schematic in a FRESH engine instance via exact net<->node isomorphism:

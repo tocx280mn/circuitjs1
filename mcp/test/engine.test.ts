@@ -95,3 +95,25 @@ test("validateCompositeModelsXml accepts valid <ccm> and rejects silent-drop pit
         /too small for pin positions/,
     );
 });
+
+test("exported XML is browser-safe: default speed bar (not headless 1e4), positive minTimeStep, and optional vw viewport", async () => {
+    const { buildFromNetlist } = await import("../src/circuit-builder");
+    const built = await buildFromNetlist({
+        view: { scale: 0.5, x: 24, y: 16 },
+        components: [
+            { id: "R1", type: "resistor", value: "1k", pins: ["+5V", "MID"] },
+            { id: "R2", type: "resistor", value: "1k", pins: ["MID", "GND"] },
+        ],
+    });
+    const header = built.xml.split("\n")[0];
+    const ic = Number(header.match(/\bic="([^"]+)"/)?.[1]);
+    const mts = Number(header.match(/\bmts="([^"]+)"/)?.[1]);
+    assert.ok(ic > 0.9 && ic < 1.2, `ic must correspond to speedBar=117, got ${ic}`);
+    assert.ok(mts > 0, `minTimeStep must be > 0, got ${mts}`);
+    assert.match(header, /\bvw="0\.5 24 16"/);
+
+    const hc = await HeadlessCircuit.load(built.xml);
+    // vw -> app.transform + RC_NO_CENTER is covered in ts/CircuitXMLView.test.ts (Vitest)
+    hc.simulate({ duration: 1e-4, samples: 1, probes: ["MID"] });
+    assert.ok(Math.abs(hc.readProbe("MID") - 2.5) < 0.02);
+});

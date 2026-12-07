@@ -101,13 +101,19 @@ Alternativa sin el shim `bin`:
 
 ---
 
+## Jugar en el navegador (sin MCP)
+
+- Menú **Circuits → Tres en Raya (IA Analógica) → Tres en Raya — Jugar contra la IA** en la app (`ts/`), o abre `/?startCircuit=ttt-playable.xml`.
+- O bien **File → Open File...** y selecciona `docs/ttt/ttt-playable.cir.xml`.
+- El panel superior izquierdo incluye el teclado 3×3, el tablero de LEDs (verde=X, rojo=O, azul=jugada IA), `AI_IS_X`, `AI_MOVE`, `RST_SW` y LEDs de victoria/empate.
+
 ## Cómo jugar en la sesión `ttt_generate_playable`
 
 1. `ttt_generate_playable` (sesión `default`) → `simulate` con `duration: 0.008, samples: 1, reset: true` (el RC `CRST` limpia todas las celdas al encender).
 2. `set_input` `AI_IS_X = 0` (la IA juega **O**, el humano **X**; `1` = la IA juega **X**).
 3. Turno humano en casilla `j`: `set_switch` `BTN_j` `closed: true` → `simulate` `5 ms` → `set_switch` `BTN_j` `closed: false` → `simulate` `15 ms` (descarga del antirrebote de 1 µF).
 4. Lee `SEL_0..8` con `read_probe` (exactamente una en +5 V).
-5. Turno IA: `set_input` `AI_PULSE = 1` → `simulate` `5 ms` → `AI_PULSE = 0` → `simulate` `10 ms`. El reloj síncrono `MCLK` enclava **una sola** casilla.
+5. Turno IA: `set_switch` `AI_MOVE` `closed: true` → `simulate` `5 ms` → `AI_MOVE` `closed: false` → `simulate` `15 ms` (mismo pulsador antirrebote del hardware). El reloj síncrono `MCLK` enclava **una sola** casilla.
 6. `RST_SW` (`closed: true` 3 ms, luego `false`) reinicia la partida.
 
 ---

@@ -37,117 +37,117 @@ R35,CELL_8,resistor,330 Ω,X_8,CELL_8.LX,LED series
 R36,CELL_8,resistor,330 Ω,O_8,CELL_8.LO,LED series
 R37,RST_PU,resistor,10 kΩ,+5V,RESET_BAR,Power-on /CLR pull-up
 R38,RST_RS,resistor,1 kΩ,RESET_BAR,RST_NODE,Reset cap discharge limit
-R39,RL_WIN_X,resistor,330 Ω,WIN_X,L_WIN_X,LED current limit
-R40,RL_WIN_O,resistor,330 Ω,WIN_O,L_WIN_O,LED current limit
-R41,HN0,resistor,1 kΩ,V1_0,HN0.INM,Rf1 feedback
-R42,HN0,resistor,787 Ω,HN0.INP,GND,Rbal gain/bias balance (E96 1%)
-R43,HN0,resistor,4.7 kΩ,HN0.HRAW,GND,ReLU pull-down
-R44,HN1,resistor,1 kΩ,V1_1,HN1.INM,Rf1 feedback
-R45,HN1,resistor,1.15 kΩ,HN1.INP,GND,Rbal gain/bias balance (E96 1%)
-R46,HN1,resistor,4.7 kΩ,HN1.HRAW,GND,ReLU pull-down
-R47,HN2,resistor,1 kΩ,V1_2,HN2.INM,Rf1 feedback
-R48,HN2,resistor,1.05 kΩ,HN2.INP,GND,Rbal gain/bias balance (E96 1%)
-R49,HN2,resistor,4.7 kΩ,HN2.HRAW,GND,ReLU pull-down
-R50,HN3,resistor,1 kΩ,V1_3,HN3.INM,Rf1 feedback
-R51,HN3,resistor,845 Ω,HN3.INP,GND,Rbal gain/bias balance (E96 1%)
-R52,HN3,resistor,4.7 kΩ,HN3.HRAW,GND,ReLU pull-down
-R53,HN4,resistor,1 kΩ,V1_4,HN4.INM,Rf1 feedback
-R54,HN4,resistor,787 Ω,HN4.INP,GND,Rbal gain/bias balance (E96 1%)
-R55,HN4,resistor,4.7 kΩ,HN4.HRAW,GND,ReLU pull-down
-R56,HN5,resistor,1 kΩ,V1_5,HN5.INM,Rf1 feedback
-R57,HN5,resistor,845 Ω,HN5.INP,GND,Rbal gain/bias balance (E96 1%)
-R58,HN5,resistor,4.7 kΩ,HN5.HRAW,GND,ReLU pull-down
-R59,HN6,resistor,1 kΩ,V1_6,HN6.INM,Rf1 feedback
-R60,HN6,resistor,590 Ω,HN6.INP,GND,Rbal gain/bias balance (E96 1%)
-R61,HN6,resistor,4.7 kΩ,HN6.HRAW,GND,ReLU pull-down
-R62,HN7,resistor,1 kΩ,V1_7,HN7.INM,Rf1 feedback
-R63,HN7,resistor,931 Ω,HN7.INP,GND,Rbal gain/bias balance (E96 1%)
-R64,HN7,resistor,4.7 kΩ,HN7.HRAW,GND,ReLU pull-down
-R65,HN8,resistor,1 kΩ,V1_8,HN8.INM,Rf1 feedback
-R66,HN8,resistor,665 Ω,HN8.INP,GND,Rbal gain/bias balance (E96 1%)
-R67,HN8,resistor,4.7 kΩ,HN8.HRAW,GND,ReLU pull-down
-R68,HN9,resistor,1 kΩ,V1_9,HN9.INM,Rf1 feedback
-R69,HN9,resistor,931 Ω,HN9.INP,GND,Rbal gain/bias balance (E96 1%)
-R70,HN9,resistor,4.7 kΩ,HN9.HRAW,GND,ReLU pull-down
-R71,HN10,resistor,1 kΩ,V1_10,HN10.INM,Rf1 feedback
-R72,HN10,resistor,1.02 kΩ,HN10.INP,GND,Rbal gain/bias balance (E96 1%)
-R73,HN10,resistor,4.7 kΩ,HN10.HRAW,GND,ReLU pull-down
-R74,HN11,resistor,1 kΩ,V1_11,HN11.INM,Rf1 feedback
-R75,HN11,resistor,1.24 kΩ,HN11.INP,GND,Rbal gain/bias balance (E96 1%)
-R76,HN11,resistor,4.7 kΩ,HN11.HRAW,GND,ReLU pull-down
-R77,HN12,resistor,1 kΩ,V1_12,HN12.INM,Rf1 feedback
-R78,HN12,resistor,1.24 kΩ,HN12.INP,GND,Rbal gain/bias balance (E96 1%)
-R79,HN12,resistor,4.7 kΩ,HN12.HRAW,GND,ReLU pull-down
-R80,HN13,resistor,1 kΩ,V1_13,HN13.INM,Rf1 feedback
-R81,HN13,resistor,887 Ω,HN13.INP,GND,Rbal gain/bias balance (E96 1%)
-R82,HN13,resistor,4.7 kΩ,HN13.HRAW,GND,ReLU pull-down
-R83,HN14,resistor,1 kΩ,V1_14,HN14.INM,Rf1 feedback
-R84,HN14,resistor,845 Ω,HN14.INP,GND,Rbal gain/bias balance (E96 1%)
-R85,HN14,resistor,4.7 kΩ,HN14.HRAW,GND,ReLU pull-down
-R86,HN15,resistor,1 kΩ,V1_15,HN15.INM,Rf1 feedback
-R87,HN15,resistor,634 Ω,HN15.INP,GND,Rbal gain/bias balance (E96 1%)
-R88,HN15,resistor,4.7 kΩ,HN15.HRAW,GND,ReLU pull-down
-R89,HN16,resistor,1 kΩ,V1_16,HN16.INM,Rf1 feedback
-R90,HN16,resistor,511 Ω,HN16.INP,GND,Rbal gain/bias balance (E96 1%)
-R91,HN16,resistor,4.7 kΩ,HN16.HRAW,GND,ReLU pull-down
-R92,HN17,resistor,1 kΩ,V1_17,HN17.INM,Rf1 feedback
-R93,HN17,resistor,909 Ω,HN17.INP,GND,Rbal gain/bias balance (E96 1%)
-R94,HN17,resistor,4.7 kΩ,HN17.HRAW,GND,ReLU pull-down
-R95,HN18,resistor,1 kΩ,V1_18,HN18.INM,Rf1 feedback
-R96,HN18,resistor,887 Ω,HN18.INP,GND,Rbal gain/bias balance (E96 1%)
-R97,HN18,resistor,4.7 kΩ,HN18.HRAW,GND,ReLU pull-down
-R98,HN19,resistor,1 kΩ,V1_19,HN19.INM,Rf1 feedback
-R99,HN19,resistor,1.21 kΩ,HN19.INP,GND,Rbal gain/bias balance (E96 1%)
-R100,HN19,resistor,4.7 kΩ,HN19.HRAW,GND,ReLU pull-down
-R101,OUT0,resistor,10 kΩ,V2_0,OUT0.INM,Rf2 feedback
-R102,OUT0,resistor,324 Ω,OUT0.INP,GND,Rbal gain/bias balance (E96 1%)
-R103,OUT0,resistor,1 kΩ,OCC_0,OUT0.INM,Rf1 feedback
-R104,OUT1,resistor,10 kΩ,V2_1,OUT1.INM,Rf2 feedback
-R105,OUT1,resistor,523 Ω,OUT1.INP,GND,Rbal gain/bias balance (E96 1%)
-R106,OUT1,resistor,1 kΩ,OCC_1,OUT1.INM,Rf1 feedback
-R107,OUT2,resistor,10 kΩ,V2_2,OUT2.INM,Rf2 feedback
-R108,OUT2,resistor,1.15 kΩ,OUT2.INP,GND,Rbal gain/bias balance (E96 1%)
-R109,OUT2,resistor,1 kΩ,OCC_2,OUT2.INM,Rf1 feedback
-R110,OUT3,resistor,10 kΩ,V2_3,OUT3.INM,Rf2 feedback
-R111,OUT3,resistor,549 Ω,OUT3.INP,GND,Rbal gain/bias balance (E96 1%)
-R112,OUT3,resistor,1 kΩ,OCC_3,OUT3.INM,Rf1 feedback
-R113,OUT4,resistor,10 kΩ,V2_4,OUT4.INM,Rf2 feedback
-R114,OUT4,resistor,549 Ω,OUT4.INP,GND,Rbal gain/bias balance (E96 1%)
-R115,OUT4,resistor,1 kΩ,OCC_4,OUT4.INM,Rf1 feedback
-R116,OUT5,resistor,10 kΩ,V2_5,OUT5.INM,Rf2 feedback
-R117,OUT5,resistor,619 Ω,OUT5.INP,GND,Rbal gain/bias balance (E96 1%)
-R118,OUT5,resistor,1 kΩ,OCC_5,OUT5.INM,Rf1 feedback
-R119,OUT6,resistor,10 kΩ,V2_6,OUT6.INM,Rf2 feedback
-R120,OUT6,resistor,267 Ω,OUT6.INP,GND,Rbal gain/bias balance (E96 1%)
-R121,OUT6,resistor,1 kΩ,OCC_6,OUT6.INM,Rf1 feedback
-R122,OUT7,resistor,10 kΩ,V2_7,OUT7.INM,Rf2 feedback
-R123,OUT7,resistor,464 Ω,OUT7.INP,GND,Rbal gain/bias balance (E96 1%)
-R124,OUT7,resistor,1 kΩ,OCC_7,OUT7.INM,Rf1 feedback
-R125,OUT8,resistor,10 kΩ,V2_8,OUT8.INM,Rf2 feedback
-R126,OUT8,resistor,909 Ω,OUT8.INP,GND,Rbal gain/bias balance (E96 1%)
-R127,OUT8,resistor,1 kΩ,OCC_8,OUT8.INM,Rf1 feedback
-R128,WTA,resistor,22 kΩ,VMAX_RAW,-12V,WTA diode-OR pull-down to -12V
-R129,WTA,resistor,22 kΩ,WTA.VTH_RAW,-12V,WTA diode-OR pull-down to -12V
-R130,WTA,resistor,10 kΩ,WTA.OC_0,WIN_0,LM339 OC isolation
-R131,WTA,resistor,10 kΩ,+5V,WIN_0,WIN pull-up to +5V
-R132,WTA,resistor,10 kΩ,WTA.OC_1,WIN_1,LM339 OC isolation
-R133,WTA,resistor,10 kΩ,+5V,WIN_1,WIN pull-up to +5V
-R134,WTA,resistor,10 kΩ,WTA.OC_2,WIN_2,LM339 OC isolation
-R135,WTA,resistor,10 kΩ,+5V,WIN_2,WIN pull-up to +5V
-R136,WTA,resistor,10 kΩ,WTA.OC_3,WIN_3,LM339 OC isolation
-R137,WTA,resistor,10 kΩ,+5V,WIN_3,WIN pull-up to +5V
-R138,WTA,resistor,10 kΩ,WTA.OC_4,WIN_4,LM339 OC isolation
-R139,WTA,resistor,10 kΩ,+5V,WIN_4,WIN pull-up to +5V
-R140,WTA,resistor,10 kΩ,WTA.OC_5,WIN_5,LM339 OC isolation
-R141,WTA,resistor,10 kΩ,+5V,WIN_5,WIN pull-up to +5V
-R142,WTA,resistor,10 kΩ,WTA.OC_6,WIN_6,LM339 OC isolation
-R143,WTA,resistor,10 kΩ,+5V,WIN_6,WIN pull-up to +5V
-R144,WTA,resistor,10 kΩ,WTA.OC_7,WIN_7,LM339 OC isolation
-R145,WTA,resistor,10 kΩ,+5V,WIN_7,WIN pull-up to +5V
-R146,WTA,resistor,10 kΩ,WTA.OC_8,WIN_8,LM339 OC isolation
-R147,WTA,resistor,10 kΩ,+5V,WIN_8,WIN pull-up to +5V
-R148,AI_MOVE,resistor,4.7 kΩ,AI_RAW,GND,AI_MOVE pull-down
-R149,AI_MOVE,resistor,1 kΩ,AI_RAW,AI_DB,AI_MOVE RC series
+R39,AI_MOVE,resistor,4.7 kΩ,AI_RAW,GND,AI_MOVE pull-down
+R40,AI_MOVE,resistor,1 kΩ,AI_RAW,AI_DB,AI_MOVE RC series
+R41,RL_WIN_X,resistor,330 Ω,WIN_X,L_WIN_X,LED current limit
+R42,RL_WIN_O,resistor,330 Ω,WIN_O,L_WIN_O,LED current limit
+R43,HN0,resistor,1 kΩ,V1_0,HN0.INM,Rf1 feedback
+R44,HN0,resistor,787 Ω,HN0.INP,GND,Rbal gain/bias balance (E96 1%)
+R45,HN0,resistor,4.7 kΩ,HN0.HRAW,GND,ReLU pull-down
+R46,HN1,resistor,1 kΩ,V1_1,HN1.INM,Rf1 feedback
+R47,HN1,resistor,1.15 kΩ,HN1.INP,GND,Rbal gain/bias balance (E96 1%)
+R48,HN1,resistor,4.7 kΩ,HN1.HRAW,GND,ReLU pull-down
+R49,HN2,resistor,1 kΩ,V1_2,HN2.INM,Rf1 feedback
+R50,HN2,resistor,1.05 kΩ,HN2.INP,GND,Rbal gain/bias balance (E96 1%)
+R51,HN2,resistor,4.7 kΩ,HN2.HRAW,GND,ReLU pull-down
+R52,HN3,resistor,1 kΩ,V1_3,HN3.INM,Rf1 feedback
+R53,HN3,resistor,845 Ω,HN3.INP,GND,Rbal gain/bias balance (E96 1%)
+R54,HN3,resistor,4.7 kΩ,HN3.HRAW,GND,ReLU pull-down
+R55,HN4,resistor,1 kΩ,V1_4,HN4.INM,Rf1 feedback
+R56,HN4,resistor,787 Ω,HN4.INP,GND,Rbal gain/bias balance (E96 1%)
+R57,HN4,resistor,4.7 kΩ,HN4.HRAW,GND,ReLU pull-down
+R58,HN5,resistor,1 kΩ,V1_5,HN5.INM,Rf1 feedback
+R59,HN5,resistor,845 Ω,HN5.INP,GND,Rbal gain/bias balance (E96 1%)
+R60,HN5,resistor,4.7 kΩ,HN5.HRAW,GND,ReLU pull-down
+R61,HN6,resistor,1 kΩ,V1_6,HN6.INM,Rf1 feedback
+R62,HN6,resistor,590 Ω,HN6.INP,GND,Rbal gain/bias balance (E96 1%)
+R63,HN6,resistor,4.7 kΩ,HN6.HRAW,GND,ReLU pull-down
+R64,HN7,resistor,1 kΩ,V1_7,HN7.INM,Rf1 feedback
+R65,HN7,resistor,931 Ω,HN7.INP,GND,Rbal gain/bias balance (E96 1%)
+R66,HN7,resistor,4.7 kΩ,HN7.HRAW,GND,ReLU pull-down
+R67,HN8,resistor,1 kΩ,V1_8,HN8.INM,Rf1 feedback
+R68,HN8,resistor,665 Ω,HN8.INP,GND,Rbal gain/bias balance (E96 1%)
+R69,HN8,resistor,4.7 kΩ,HN8.HRAW,GND,ReLU pull-down
+R70,HN9,resistor,1 kΩ,V1_9,HN9.INM,Rf1 feedback
+R71,HN9,resistor,931 Ω,HN9.INP,GND,Rbal gain/bias balance (E96 1%)
+R72,HN9,resistor,4.7 kΩ,HN9.HRAW,GND,ReLU pull-down
+R73,HN10,resistor,1 kΩ,V1_10,HN10.INM,Rf1 feedback
+R74,HN10,resistor,1.02 kΩ,HN10.INP,GND,Rbal gain/bias balance (E96 1%)
+R75,HN10,resistor,4.7 kΩ,HN10.HRAW,GND,ReLU pull-down
+R76,HN11,resistor,1 kΩ,V1_11,HN11.INM,Rf1 feedback
+R77,HN11,resistor,1.24 kΩ,HN11.INP,GND,Rbal gain/bias balance (E96 1%)
+R78,HN11,resistor,4.7 kΩ,HN11.HRAW,GND,ReLU pull-down
+R79,HN12,resistor,1 kΩ,V1_12,HN12.INM,Rf1 feedback
+R80,HN12,resistor,1.24 kΩ,HN12.INP,GND,Rbal gain/bias balance (E96 1%)
+R81,HN12,resistor,4.7 kΩ,HN12.HRAW,GND,ReLU pull-down
+R82,HN13,resistor,1 kΩ,V1_13,HN13.INM,Rf1 feedback
+R83,HN13,resistor,887 Ω,HN13.INP,GND,Rbal gain/bias balance (E96 1%)
+R84,HN13,resistor,4.7 kΩ,HN13.HRAW,GND,ReLU pull-down
+R85,HN14,resistor,1 kΩ,V1_14,HN14.INM,Rf1 feedback
+R86,HN14,resistor,845 Ω,HN14.INP,GND,Rbal gain/bias balance (E96 1%)
+R87,HN14,resistor,4.7 kΩ,HN14.HRAW,GND,ReLU pull-down
+R88,HN15,resistor,1 kΩ,V1_15,HN15.INM,Rf1 feedback
+R89,HN15,resistor,634 Ω,HN15.INP,GND,Rbal gain/bias balance (E96 1%)
+R90,HN15,resistor,4.7 kΩ,HN15.HRAW,GND,ReLU pull-down
+R91,HN16,resistor,1 kΩ,V1_16,HN16.INM,Rf1 feedback
+R92,HN16,resistor,511 Ω,HN16.INP,GND,Rbal gain/bias balance (E96 1%)
+R93,HN16,resistor,4.7 kΩ,HN16.HRAW,GND,ReLU pull-down
+R94,HN17,resistor,1 kΩ,V1_17,HN17.INM,Rf1 feedback
+R95,HN17,resistor,909 Ω,HN17.INP,GND,Rbal gain/bias balance (E96 1%)
+R96,HN17,resistor,4.7 kΩ,HN17.HRAW,GND,ReLU pull-down
+R97,HN18,resistor,1 kΩ,V1_18,HN18.INM,Rf1 feedback
+R98,HN18,resistor,887 Ω,HN18.INP,GND,Rbal gain/bias balance (E96 1%)
+R99,HN18,resistor,4.7 kΩ,HN18.HRAW,GND,ReLU pull-down
+R100,HN19,resistor,1 kΩ,V1_19,HN19.INM,Rf1 feedback
+R101,HN19,resistor,1.21 kΩ,HN19.INP,GND,Rbal gain/bias balance (E96 1%)
+R102,HN19,resistor,4.7 kΩ,HN19.HRAW,GND,ReLU pull-down
+R103,OUT0,resistor,10 kΩ,V2_0,OUT0.INM,Rf2 feedback
+R104,OUT0,resistor,324 Ω,OUT0.INP,GND,Rbal gain/bias balance (E96 1%)
+R105,OUT0,resistor,1 kΩ,OCC_0,OUT0.INM,Rf1 feedback
+R106,OUT1,resistor,10 kΩ,V2_1,OUT1.INM,Rf2 feedback
+R107,OUT1,resistor,523 Ω,OUT1.INP,GND,Rbal gain/bias balance (E96 1%)
+R108,OUT1,resistor,1 kΩ,OCC_1,OUT1.INM,Rf1 feedback
+R109,OUT2,resistor,10 kΩ,V2_2,OUT2.INM,Rf2 feedback
+R110,OUT2,resistor,1.15 kΩ,OUT2.INP,GND,Rbal gain/bias balance (E96 1%)
+R111,OUT2,resistor,1 kΩ,OCC_2,OUT2.INM,Rf1 feedback
+R112,OUT3,resistor,10 kΩ,V2_3,OUT3.INM,Rf2 feedback
+R113,OUT3,resistor,549 Ω,OUT3.INP,GND,Rbal gain/bias balance (E96 1%)
+R114,OUT3,resistor,1 kΩ,OCC_3,OUT3.INM,Rf1 feedback
+R115,OUT4,resistor,10 kΩ,V2_4,OUT4.INM,Rf2 feedback
+R116,OUT4,resistor,549 Ω,OUT4.INP,GND,Rbal gain/bias balance (E96 1%)
+R117,OUT4,resistor,1 kΩ,OCC_4,OUT4.INM,Rf1 feedback
+R118,OUT5,resistor,10 kΩ,V2_5,OUT5.INM,Rf2 feedback
+R119,OUT5,resistor,619 Ω,OUT5.INP,GND,Rbal gain/bias balance (E96 1%)
+R120,OUT5,resistor,1 kΩ,OCC_5,OUT5.INM,Rf1 feedback
+R121,OUT6,resistor,10 kΩ,V2_6,OUT6.INM,Rf2 feedback
+R122,OUT6,resistor,267 Ω,OUT6.INP,GND,Rbal gain/bias balance (E96 1%)
+R123,OUT6,resistor,1 kΩ,OCC_6,OUT6.INM,Rf1 feedback
+R124,OUT7,resistor,10 kΩ,V2_7,OUT7.INM,Rf2 feedback
+R125,OUT7,resistor,464 Ω,OUT7.INP,GND,Rbal gain/bias balance (E96 1%)
+R126,OUT7,resistor,1 kΩ,OCC_7,OUT7.INM,Rf1 feedback
+R127,OUT8,resistor,10 kΩ,V2_8,OUT8.INM,Rf2 feedback
+R128,OUT8,resistor,909 Ω,OUT8.INP,GND,Rbal gain/bias balance (E96 1%)
+R129,OUT8,resistor,1 kΩ,OCC_8,OUT8.INM,Rf1 feedback
+R130,WTA,resistor,22 kΩ,VMAX_RAW,-12V,WTA diode-OR pull-down to -12V
+R131,WTA,resistor,22 kΩ,WTA.VTH_RAW,-12V,WTA diode-OR pull-down to -12V
+R132,WTA,resistor,10 kΩ,WTA.OC_0,WIN_0,LM339 OC isolation
+R133,WTA,resistor,10 kΩ,+5V,WIN_0,WIN pull-up to +5V
+R134,WTA,resistor,10 kΩ,WTA.OC_1,WIN_1,LM339 OC isolation
+R135,WTA,resistor,10 kΩ,+5V,WIN_1,WIN pull-up to +5V
+R136,WTA,resistor,10 kΩ,WTA.OC_2,WIN_2,LM339 OC isolation
+R137,WTA,resistor,10 kΩ,+5V,WIN_2,WIN pull-up to +5V
+R138,WTA,resistor,10 kΩ,WTA.OC_3,WIN_3,LM339 OC isolation
+R139,WTA,resistor,10 kΩ,+5V,WIN_3,WIN pull-up to +5V
+R140,WTA,resistor,10 kΩ,WTA.OC_4,WIN_4,LM339 OC isolation
+R141,WTA,resistor,10 kΩ,+5V,WIN_4,WIN pull-up to +5V
+R142,WTA,resistor,10 kΩ,WTA.OC_5,WIN_5,LM339 OC isolation
+R143,WTA,resistor,10 kΩ,+5V,WIN_5,WIN pull-up to +5V
+R144,WTA,resistor,10 kΩ,WTA.OC_6,WIN_6,LM339 OC isolation
+R145,WTA,resistor,10 kΩ,+5V,WIN_6,WIN pull-up to +5V
+R146,WTA,resistor,10 kΩ,WTA.OC_7,WIN_7,LM339 OC isolation
+R147,WTA,resistor,10 kΩ,+5V,WIN_7,WIN pull-up to +5V
+R148,WTA,resistor,10 kΩ,WTA.OC_8,WIN_8,LM339 OC isolation
+R149,WTA,resistor,10 kΩ,+5V,WIN_8,WIN pull-up to +5V
 C1,CD_0,capacitor,1 uF,DB_0,GND,Button debounce
 C2,CD_1,capacitor,1 uF,DB_1,GND,Button debounce
 C3,CD_2,capacitor,1 uF,DB_2,GND,Button debounce

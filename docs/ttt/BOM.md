@@ -1,6 +1,6 @@
 # Lista de materiales (BOM) — Tres en Raya Neuronal Analógico
 
-_Generado automáticamente desde el netlist verificado (`routingVerified=true`, 175/175 redes)._
+_Generado automáticamente desde el netlist físico verificado (`routingVerified=true`; el esquemático de simulación añade LEDs de pantalla/HUD que no forman parte de esta lista)._
 
 **Totales**: 84 CI DIP-14 (13× TL074CN, 3× LM339N, 68× lógica 74HC), 545 trimpots multivuelta, 149 resistencias, 30× 1N4148, 45× BAT85, 20 LEDs.
 
@@ -33,13 +33,13 @@ _Generado automáticamente desde el netlist verificado (`routingVerified=true`, 
 | 25 | Resistor 887 Ω 1% metal-film (E96) | 2 | 3 | Rbal gain/bias balance (E96 1%) |
 | 26 | Resistor 909 Ω 1% metal-film (E96) | 2 | 3 | Rbal gain/bias balance (E96 1%) |
 | 27 | Resistor 931 Ω 1% metal-film (E96) | 2 | 3 | Rbal gain/bias balance (E96 1%) |
-| 28 | Resistor 1 kΩ 1% metal-film (E96) | 40 | 44 | Button RC series; Reset cap discharge limit; Rf1 feedback; AI_MOVE RC series |
+| 28 | Resistor 1 kΩ 1% metal-film (E96) | 40 | 44 | Button RC series; Reset cap discharge limit; AI_MOVE RC series; Rf1 feedback |
 | 29 | Resistor 1.02 kΩ 1% metal-film (E96) | 1 | 2 | Rbal gain/bias balance (E96 1%) |
 | 30 | Resistor 1.05 kΩ 1% metal-film (E96) | 1 | 2 | Rbal gain/bias balance (E96 1%) |
 | 31 | Resistor 1.15 kΩ 1% metal-film (E96) | 2 | 3 | Rbal gain/bias balance (E96 1%) |
 | 32 | Resistor 1.21 kΩ 1% metal-film (E96) | 1 | 2 | Rbal gain/bias balance (E96 1%) |
 | 33 | Resistor 1.24 kΩ 1% metal-film (E96) | 2 | 3 | Rbal gain/bias balance (E96 1%) |
-| 34 | Resistor 4.7 kΩ 1% metal-film | 30 | 33 | Button pull-down; ReLU pull-down; AI_MOVE pull-down |
+| 34 | Resistor 4.7 kΩ 1% metal-film | 30 | 33 | Button pull-down; AI_MOVE pull-down; ReLU pull-down |
 | 35 | Resistor 10 kΩ 1% metal-film (E96) | 28 | 31 | Power-on /CLR pull-up; Rf2 feedback; LM339 OC isolation; WIN pull-up to +5V |
 | 36 | Resistor 22 kΩ 1% metal-film | 2 | 3 | WTA diode-OR pull-down to -12V |
 | 37 | 1N4148 small-signal diode (single batch) | 30 | 33 | ReLU half-wave; WTA max / threshold drop |

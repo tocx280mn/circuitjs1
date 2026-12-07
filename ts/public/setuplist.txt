@@ -479,4 +479,8 @@ plot2d-checker.txt Checkerboard
 plot2d-color.txt Color Checkerboard
 plot2d-smile.txt Smiley
 -
++Tres en Raya (IA Analógica)
+ttt-playable.xml Tres en Raya — Jugar contra la IA (tablero completo)
+ttt-analog-core.xml Tres en Raya — Banco de pruebas del núcleo neuronal
+-
 blank.txt Blank Circuit

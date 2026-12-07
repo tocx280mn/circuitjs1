@@ -685,7 +685,7 @@ export async function generateTttAnalogCore() {
         timeStep: 1e-5,
         supplies: { "+12V": 12, "-12V": -12, "+5V": 5 },
         decoupling: false,
-        allowSinglePinNets: ["FULL", "VMAX", "VTH", "VMAX_RAW", ...Array.from({ length: w.H }, (_, h) => `V1_${h}`)],
+        allowSinglePinNets: ["VMAX", "VTH", "VMAX_RAW", ...Array.from({ length: w.H }, (_, h) => `V1_${h}`)],
         customChipModels: allModels,
         components: comps,
     });
@@ -702,45 +702,103 @@ export async function generateTttPlayable() {
     const allModels = `${modelsXml}\n${prioCcm}`;
 
     const comps: any[] = [];
-    // 3x3 board of cells + debounced human pushbuttons on the left
+    const text = (id: string, value: string, x: number, y: number, size = 18, color?: string) =>
+        comps.push({ id, type: "text", value, pins: [], options: { x, y, size, ...(color ? { color } : {}) } });
+
+    // ---- PLAYER DASHBOARD (top-left, visible immediately on load) ----
+    text("TXT_TITLE", "TRES EN RAYA — IA NEURONAL 100% ANALÓGICA (invencible)", 96, 48, 26, "#ffffff");
+    text("TXT_HOWTO1", "1) AI_IS_X: 0 = la IA juega O (tú eres X) · 1 = la IA juega X (clic para cambiar).", 96, 84, 16);
+    text("TXT_HOWTO2", "2) Tu turno: MANTÉN pulsado ~0.5 s un botón del teclado 3x3 (izquierda).", 96, 110, 16);
+    text("TXT_HOWTO3", "3) Turno IA: MANTÉN pulsado ~0.5 s AI_MOVE (abajo) · 4) RST_SW: nueva partida.", 96, 136, 16);
+    text("TXT_KEYPAD", "TECLADO 3x3 (mantener pulsado)", 96, 184, 18, "#ffff80");
+    text("TXT_BOARD", "TABLERO 3x3   Verde=X  Rojo=O  Azul=SEL (jugada IA)", 1856, 184, 18, "#ffff80");
+
+    const cellNames = ["sup. izq.", "sup. centro", "sup. der.", "centro izq.", "CENTRO", "centro der.", "inf. izq.", "inf. centro", "inf. der."];
     for (let j = 0; j < 9; j++) {
         const col = j % 3, row = Math.floor(j / 3);
-        const by = 192 + j * 128;
-        // Debounced pushbutton: 10k pull-down + 1k series + 100nF + two 74HC14 inverters -> clean rising pulse BTN_j
-        comps.push({ id: `BTN_${j}`, type: "pushswitch", pins: ["+5V", `RAW_${j}`], options: { x: 96, y: by } });
-        comps.push({ id: `RPD_${j}`, type: "resistor", value: "4.7k", pins: [`RAW_${j}`, "GND"], options: { x: 160, y: by + 32 } });
-        comps.push({ id: `RS_${j}`, type: "resistor", value: "1k", pins: [`RAW_${j}`, `DB_${j}`], options: { x: 224, y: by } });
-        comps.push({ id: `CD_${j}`, type: "capacitor", value: "1u", pins: [`DB_${j}`, "GND"], options: { x: 288, y: by + 32 } });
-        comps.push({ id: `INV1_${j}`, type: "InvertingSchmittElm", pins: [`DB_${j}`, `NDB_${j}`], options: { x: 352, y: by } });
-        comps.push({ id: `INV2_${j}`, type: "InvertingSchmittElm", pins: [`NDB_${j}`, `BTN_${j}`], options: { x: 432, y: by } });
+        // 3x3 keypad of debounced human pushbuttons: 4.7k pull-down + 1k + 1uF + two 74HC14 -> BTN_j
+        const bx = 96 + col * 560, by = 208 + row * 192;
+        text(`TXT_BTN_${j}`, `[${j}] ${cellNames[j]}`, bx, by - 4, 15);
+        comps.push({ id: `BTN_${j}`, type: "pushswitch", pins: ["+5V", `RAW_${j}`], options: { x: bx, y: by } });
+        comps.push({ id: `RPD_${j}`, type: "resistor", value: "4.7k", pins: [`RAW_${j}`, "GND"], options: { x: bx + 64, y: by + 32 } });
+        comps.push({ id: `RS_${j}`, type: "resistor", value: "1k", pins: [`RAW_${j}`, `DB_${j}`], options: { x: bx + 128, y: by } });
+        comps.push({ id: `CD_${j}`, type: "capacitor", value: "1u", pins: [`DB_${j}`, "GND"], options: { x: bx + 192, y: by + 32 } });
+        comps.push({ id: `INV1_${j}`, type: "InvertingSchmittElm", pins: [`DB_${j}`, `NDB_${j}`], options: { x: bx + 256, y: by } });
+        comps.push({ id: `INV2_${j}`, type: "InvertingSchmittElm", pins: [`NDB_${j}`, `BTN_${j}`], options: { x: bx + 336, y: by } });
+
+        // 3x3 visual LED board (simulator-only HUD; ideal 5V logic outputs -> zero loading on analog core)
+        const lx = 1856 + col * 256, ly = 208 + row * 256;
+        text(`TXT_CELL_${j}`, `Celda ${j}`, lx, ly - 4, 15);
+        text(`TXT_LEG_${j}`, "X     O    SEL", lx, ly + 208, 13);
+        const chans: Array<[string, { cr: number; cg: number; cb: number }]> = [
+            [`X_${j}`, { cr: 0, cg: 1, cb: 0 }],
+            [`O_${j}`, { cr: 1, cg: 0, cb: 0 }],
+            [`SEL_${j}`, { cr: 0.1, cg: 0.4, cb: 1 }],
+        ];
+        chans.forEach(([sig, color], k) => {
+            const cx = lx + k * 80;
+            comps.push({ id: `HR_${sig}`, type: "resistor", value: "1k", pins: [sig, `HUD_${sig}`], options: { x: cx, y: ly + 16 } });
+            comps.push({ id: `HL_${sig}`, type: "led", pins: [`HUD_${sig}`, "GND"], options: { ...color, x: cx, y: ly + 112 } });
+        });
+
+        // Cell state subcircuits (D=Q|EN on global MCLK) to the right of the dashboard
         comps.push({
             id: `CELL_${j}`, type: "subcircuit",
             pins: subcktPins(specs.TTT_Cell, p => p === "SET_X" ? `SET_X_${j}` : p === "SET_O" ? `SET_O_${j}` : p === "X" ? `X_${j}` : p === "O" ? `O_${j}` : p),
-            options: { model: "TTT_Cell", sy: specs.TTT_Cell.sy, x: 832 + col * 384, y: 192 + row * 352 },
+            options: { model: "TTT_Cell", sy: specs.TTT_Cell.sy, x: 2752 + col * 384, y: 208 + row * 352 },
         });
     }
-    // Global controls: RESET (active-low pulse), AI side select, debounced AI_MOVE trigger
-    comps.push({ id: "RST_PU", type: "resistor", value: "10k", pins: ["+5V", "RESET_BAR"], options: { x: 96, y: 1408 } });
-    comps.push({ id: "CRST", type: "capacitor", value: "100n", pins: ["RESET_BAR", "GND"], options: { x: 160, y: 1408 } }); // power-on /CLR pulse (~1ms)
-    comps.push({ id: "RST_RS", type: "resistor", value: "1k", pins: ["RESET_BAR", "RST_NODE"], options: { x: 224, y: 1408 } }); // limits CRST discharge peak
-    comps.push({ id: "RST_SW", type: "pushswitch", pins: ["RST_NODE", "GND"], options: { closed: false, x: 288, y: 1408 } });
-    comps.push({ id: "AI_SIDE", type: "logicInput", pins: ["AI_IS_X"], options: { x: 96, y: 1472 } });
-    comps.push({ id: "AI_PULSE_IN", type: "logicInput", pins: ["AI_PULSE"], options: { x: 96, y: 1536 } });
 
+    // Global controls: POR + manual RESET, AI side select, debounced AI_MOVE pushbutton (same as physical hardware)
+    const cy = 1056;
+    text("TXT_RST", "RST_SW = NUEVA PARTIDA", 96, cy - 8, 16, "#ffff80");
+    comps.push({ id: "RST_PU", type: "resistor", value: "10k", pins: ["+5V", "RESET_BAR"], options: { x: 96, y: cy } });
+    comps.push({ id: "CRST", type: "capacitor", value: "100n", pins: ["RESET_BAR", "GND"], options: { x: 160, y: cy } }); // power-on /CLR pulse (~1ms)
+    comps.push({ id: "RST_RS", type: "resistor", value: "1k", pins: ["RESET_BAR", "RST_NODE"], options: { x: 224, y: cy } }); // limits CRST discharge peak
+    comps.push({ id: "RST_SW", type: "pushswitch", pins: ["RST_NODE", "GND"], options: { closed: false, x: 288, y: cy } });
+
+    const ay = 1216;
+    text("TXT_SIDE", "AI_IS_X (clic: 0=IA es O, 1=IA es X)", 96, ay - 8, 16, "#80ff80");
+    comps.push({ id: "AI_SIDE", type: "logicInput", pins: ["AI_IS_X"], options: { x: 96, y: ay } });
+    text("TXT_AIMOVE", "AI_MOVE = TURNO DE LA IA (mantener pulsado)", 480, ay - 8, 16, "#80c0ff");
+    comps.push({ id: "AI_MOVE", type: "pushswitch", pins: ["+5V", "AI_RAW"], options: { x: 480, y: ay } });
+    comps.push({ id: "AI_RPD", type: "resistor", value: "4.7k", pins: ["AI_RAW", "GND"], options: { x: 544, y: ay + 32 } });
+    comps.push({ id: "AI_RS", type: "resistor", value: "1k", pins: ["AI_RAW", "AI_DB"], options: { x: 608, y: ay } });
+    comps.push({ id: "AI_CD", type: "capacitor", value: "1u", pins: ["AI_DB", "GND"], options: { x: 672, y: ay + 32 } });
+    comps.push({ id: "AI_INV1", type: "InvertingSchmittElm", pins: ["AI_DB", "AI_NDB"], options: { x: 736, y: ay } });
+    comps.push({ id: "AI_INV2", type: "InvertingSchmittElm", pins: ["AI_NDB", "AI_PULSE"], options: { x: 816, y: ay } });
+
+    // Match / end-of-game status LEDs
+    text("TXT_STATUS", "RESULTADO", 1120, cy - 8, 16, "#ffff80");
+    text("TXT_WINX", "Gana X", 1120, cy + 88, 15, "#80ff80");
+    text("TXT_WINO", "Gana O", 1312, cy + 88, 15, "#ff8080");
+    text("TXT_FULL", "Empate", 1504, cy + 88, 15, "#ffff80");
+    for (const [sig, x, color] of [
+        ["WIN_X", 1120, { cr: 0, cg: 1, cb: 0 }],
+        ["WIN_O", 1312, { cr: 1, cg: 0, cb: 0 }],
+        ["FULL", 1504, { cr: 1, cg: 1, cb: 0 }],
+    ] as const) {
+        comps.push({ id: `RL_${sig}`, type: "resistor", value: "330", pins: [sig, `L_${sig}`], options: { x, y: cy } });
+        comps.push({ id: `LED_${sig}`, type: "led", pins: [`L_${sig}`, "GND"], options: { ...color, x: x + 64, y: cy } });
+    }
+
+    text("TXT_MEM", "MEMORIA DE CELDAS (74HC74 síncronos)", 2752, 184, 18, "#ffff80");
+    text("TXT_CTRL", "CONTROL DE TURNO / MCLK", 4064, 184, 18, "#ffff80");
+    text("TXT_WINDET", "DETECCIÓN DE 3 EN RAYA / EMPATE", 4064, 1040, 18, "#ffff80");
     comps.push({
         id: "CTRL", type: "subcircuit",
         pins: subcktPins(specs.TTT_GameCtrl, p => /^SEL_(\d)$/.test(p) ? `SEL_${p.slice(4)}` : p),
-        options: { model: "TTT_GameCtrl", sy: specs.TTT_GameCtrl.sy, x: 2176, y: 192 },
+        options: { model: "TTT_GameCtrl", sy: specs.TTT_GameCtrl.sy, x: 4064, y: 208 },
     });
     comps.push({
         id: "WINDET", type: "subcircuit",
         pins: subcktPins(specs.TTT_WinDetect, p => p),
-        options: { model: "TTT_WinDetect", sy: specs.TTT_WinDetect.sy, x: 2176, y: 1056 },
+        options: { model: "TTT_WinDetect", sy: specs.TTT_WinDetect.sy, x: 4064, y: 1072 },
     });
-    for (const [sig, y, color] of [["WIN_X", 1104, { cr: 0, cg: 1, cb: 0 }], ["WIN_O", 1168, { cr: 1, cg: 0, cb: 0 }]] as const) {
-        comps.push({ id: `RL_${sig}`, type: "resistor", value: "330", pins: [sig, `L_${sig}`], options: { x: 2720, y } });
-        comps.push({ id: `LED_${sig}`, type: "led", pins: [`L_${sig}`, "GND"], options: { ...color, x: 2816, y } });
-    }
+
+    text("TXT_L1", "CAPA 1 ANALÓGICA — 20 neuronas ocultas TL074 (367 trimpots + 1N4148 ReLU)", 384, 1888, 20, "#ffff80");
+    text("TXT_L2", "CAPA 2 ANALÓGICA — 9 salidas TL074 (178 trimpots) + clamp BAT85 de ocupadas", 384, 5984, 20, "#ffff80");
+    text("TXT_WTA", "LM339 Winner-Take-All + Prioridad 74HC", 1824, 5984, 20, "#ffff80");
 
     // Analog core below the board
     const yBase = 1920;
@@ -773,9 +831,10 @@ export async function generateTttPlayable() {
     const built = await buildFromNetlist({
         title: "Analog Neural Tic-Tac-Toe — Full Playable Board (invencible)",
         timeStep: 1e-5,
+        view: { scale: 0.5, x: 24, y: 16 },
         supplies: { "+12V": 12, "-12V": -12, "+5V": 5 },
         decoupling: false,
-        allowSinglePinNets: ["FULL", "VMAX", "VTH", "VMAX_RAW", ...Array.from({ length: w.H }, (_, h) => `V1_${h}`)],
+        allowSinglePinNets: ["VMAX", "VTH", "VMAX_RAW", ...Array.from({ length: w.H }, (_, h) => `V1_${h}`)],
         customChipModels: allModels,
         components: comps,
     });
@@ -968,17 +1027,24 @@ export async function buildTttHardwareTables() {
     }));
 
     for (const c of comps) {
+        // Simulator-only dashboard LEDs (HR_*/HL_* 3x3 X/O/SEL board and RL_FULL/LED_FULL tie indicator)
+        // are not part of the physical point-to-point build.
+        if (/^(HR_|HL_)/.test(c.id) || c.id === "RL_FULL" || c.id === "LED_FULL") continue;
         const t = String(c.type).toLowerCase();
         const p: string[] = c.pins;
         if (t === "resistor") {
             const ohms = parseEngLocal(c.value);
-            resistors.push({ block: c.id, a: p[0], b: p[1], ohms, role: c.id.startsWith("RPD_") ? "Button pull-down" : c.id.startsWith("RS_") ? "Button RC series" : c.id === "RST_PU" ? "Power-on /CLR pull-up" : c.id === "RST_RS" ? "Reset cap discharge limit" : "LED current limit" });
+            const role = c.id === "AI_RPD" ? "AI_MOVE pull-down" : c.id === "AI_RS" ? "AI_MOVE RC series"
+                : c.id.startsWith("RPD_") ? "Button pull-down" : c.id.startsWith("RS_") ? "Button RC series"
+                : c.id === "RST_PU" ? "Power-on /CLR pull-up" : c.id === "RST_RS" ? "Reset cap discharge limit" : "LED current limit";
+            resistors.push({ block: c.id === "AI_RPD" || c.id === "AI_RS" ? "AI_MOVE" : c.id, a: p[0], b: p[1], ohms, role });
         } else if (t === "capacitor") {
-            capacitors.push({ block: c.id, a: p[0], b: p[1], farads: parseEngLocal(c.value), role: c.id === "CRST" ? "Power-on reset (~1ms /CLR low)" : "Button debounce" });
+            capacitors.push({ block: c.id === "AI_CD" ? "AI_MOVE" : c.id, a: p[0], b: p[1], farads: parseEngLocal(c.value), role: c.id === "CRST" ? "Power-on reset (~1ms /CLR low)" : c.id === "AI_CD" ? "AI_MOVE debounce" : "Button debounce" });
         } else if (t === "led") {
             leds.push({ block: c.id, anode: p[0], cathode: p[1], color: c.id === "LED_WIN_O" ? "red" : "green" });
         } else if (t === "invertingschmittelm") {
-            addLogic("74HC14", `BTN_${c.id.slice(4)}`, "Button Schmitt inverter", { A: p[0], Y: p[1] });
+            const isAi = c.id.startsWith("AI_INV");
+            addLogic("74HC14", isAi ? "AI_MOVE" : `BTN_${c.id.slice(4)}`, isAi ? `AI_MOVE Schmitt ${c.id.endsWith("1") ? "1" : "2"}` : "Button Schmitt inverter", { A: p[0], Y: p[1] });
         } else if (t === "subcircuit") {
             const model = c.options.model as string;
             if (model === "TTT_Priority9") continue; // packed above from synthesizer dipPinout
@@ -1035,13 +1101,6 @@ export async function buildTttHardwareTables() {
             }
         }
     }
-
-    // Real-hardware AI_MOVE pushbutton replaces the simulation logicInput AI_PULSE (same RC + 2x 74HC14 debounce)
-    resistors.push({ block: "AI_MOVE", a: "AI_RAW", b: "GND", ohms: 4700, role: "AI_MOVE pull-down" });
-    resistors.push({ block: "AI_MOVE", a: "AI_RAW", b: "AI_DB", ohms: 1000, role: "AI_MOVE RC series" });
-    capacitors.push({ block: "AI_MOVE", a: "AI_DB", b: "GND", farads: 1e-6, role: "AI_MOVE debounce" });
-    addLogic("74HC14", "AI_MOVE", "AI_MOVE Schmitt 1", { A: "AI_DB", Y: "AI_NDB" });
-    addLogic("74HC14", "AI_MOVE", "AI_MOVE Schmitt 2", { A: "AI_NDB", Y: "AI_PULSE" });
 
     // Pack analog ICs: U1..U10 = layer 1 (2 neurons per TL074), U11..U13 = layer 2 + WTA buffers; U14..U16 = LM339
     const opAmpChips = packUnits("TL074CN", opUnits, 1);

@@ -61,8 +61,26 @@ export class CircuitXMLDeserializer {
             this.app.setGrid();
         }
 
+        // Optional saved viewport ("scale tx ty"): opens focused on the intended area instead of
+        // zooming out to fit huge multi-board schematics. Absent vw behaves exactly as before.
+        let hasSavedView = false;
+        if ((readFlags & CircuitLoader.RC_RETAIN) === 0) {
+            const vw = root.getAttribute("vw");
+            if (vw) {
+                const parts = vw.trim().split(/[\s,]+/).map(Number);
+                if (parts.length === 3 && parts.every(Number.isFinite) && parts[0] >= 0.05 && parts[0] <= 8) {
+                    const tr = (this.app.transform ??= [1, 0, 0, 1, 0, 0]);
+                    tr[0] = tr[3] = parts[0];
+                    tr[1] = tr[2] = 0;
+                    tr[4] = parts[1];
+                    tr[5] = parts[2];
+                    hasSavedView = true;
+                }
+            }
+        }
+
         this.readElements(root, (readFlags & CircuitLoader.RC_SUBCIRCUITS) !== 0);
-        this.app.loader.finishReadCircuit(readFlags);
+        this.app.loader.finishReadCircuit(hasSavedView ? (readFlags | CircuitLoader.RC_NO_CENTER) : readFlags);
     }
 
     // read elements from an already-parsed XML document (e.g. from SubcircuitModel.elmDoc)

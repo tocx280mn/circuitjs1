@@ -49,7 +49,6 @@ test("TTT full playable board: POR + double-corner trap game + AI win + LOCK + m
     assert.ok(v.RESET_BAR > 4.5);
 
     hc.setInput("AI_IS_X", 0); // AI = O
-    hc.setInput("AI_PULSE", 0);
     const humanPlan = [0, 8, 2, 6];
     let aiMoves = 0;
     for (const cell of humanPlan) {
@@ -62,11 +61,11 @@ test("TTT full playable board: POR + double-corner trap game + AI win + LOCK + m
         const selBefore = Array.from({ length: 9 }, (_, j) => (v[`SEL_${j}`] > 2.5 ? j : -1)).filter(j => j >= 0);
         assert.equal(selBefore.length, 1, "SEL must be strictly one-hot");
 
-        hc.setInput("AI_PULSE", 1); step(5);
-        hc.setInput("AI_PULSE", 0); v = step(10);
+        hc.setSwitch("AI_MOVE", true); step(5);
+        hc.setSwitch("AI_MOVE", false); v = step(15);
         const afterAI = boardOf(v);
         const newOs = afterAI.map((c, j) => (c === -1 && afterHuman[j] === 0 ? j : -1)).filter(j => j >= 0);
-        assert.equal(newOs.length, 1, "synchronous MCLK must latch exactly ONE O per AI_PULSE");
+        assert.equal(newOs.length, 1, "synchronous MCLK must latch exactly ONE O per AI_MOVE press");
         assert.equal(newOs[0], selBefore[0]);
         assert.ok(expected.includes(newOs[0]), `AI played ${newOs[0]}, expected ${expected}`);
         aiMoves++;
