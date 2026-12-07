@@ -357,11 +357,9 @@ export class WireRouter {
 
         const patternPath = this.tryPatternRouting(startR, startC, goalR, goalC);
         if (patternPath.length > 0) {
-            console.log("pattern");
             return patternPath;
         }
 
-        console.log("A*");
         const fullPath = this.aStar(startR, startC, goalR, goalC);
         if (fullPath === null) return [];
         const compressed = this.compressPath(fullPath);

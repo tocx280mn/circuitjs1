@@ -1,0 +1,28 @@
+{
+  "name": "circuitjs1-mcp",
+  "version": "1.0.0",
+  "description": "Model Context Protocol (MCP) server for CircuitJS1: build, simulate, validate and generate real-world BOMs for circuits and custom ICs with the actual CircuitJS engine.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "circuitjs1-mcp": "./bin/circuitjs1-mcp.mjs"
+  },
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "dev": "tsx src/server.ts",
+    "build": "tsc --noEmit -p tsconfig.json",
+    "demo": "tsx scripts/demo-agent.ts",
+    "docs:ttt": "tsx scripts/export-ttt-docs.ts",
+    "test": "tsx --test test/*.test.ts",
+    "test:full": "TTT_FULL=1 tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.22.3",
+    "typescript": "^5.7.2"
+  }
+}

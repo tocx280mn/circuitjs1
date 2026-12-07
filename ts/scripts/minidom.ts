@@ -32,6 +32,7 @@ class MiniElement {
     getAttribute(name: string): string | null { return this.attrs.get(name) ?? null; }
     setAttribute(name: string, value: string): void { this.attrs.set(name, String(value)); }
     hasAttribute(name: string): boolean { return this.attrs.has(name); }
+    hasChildNodes(): boolean { return this.childNodes.length > 0; }
     removeAttribute(name: string): void { this.attrs.delete(name); }
     appendChild<T extends MiniElement | MiniText>(n: T): T { this.childNodes.push(n); return n; }
     getElementsByTagName(tag: string): MiniElement[] {

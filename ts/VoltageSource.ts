@@ -45,7 +45,7 @@ export class VoltageSource {
             // fallback: use element's last node
             this.matrix = this.elm.getNode(this.elm.getPostCount()-1).matrix;
         if (this.matrix == null) {
-            console.log("null matrix! " + this.elm + " n1=" + (this.n1 == null ? "null" : this.n1.index + " m=" + this.n1.matrix) + " n2=" + (this.n2 == null ? "null" : this.n2.index + " m=" + this.n2.matrix) + " fallback=" + this.elm.getNode(this.elm.getPostCount()-1).index);
+            console.error("[circuitjs] null matrix! " + this.elm + " n1=" + (this.n1 == null ? "null" : this.n1.index + " m=" + this.n1.matrix) + " n2=" + (this.n2 == null ? "null" : this.n2.index + " m=" + this.n2.matrix) + " fallback=" + this.elm.getNode(this.elm.getPostCount()-1).index);
         }
     }
 }

@@ -79,3 +79,7 @@ Temporary Items
 /ts/dist
 /ts/ui-tests/results/
 /ts/ui-tests/report/
+
+# Python tooling
+tools/**/__pycache__/
+*.pyc

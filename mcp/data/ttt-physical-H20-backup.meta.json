@@ -1,0 +1,71 @@
+{
+  "H": 20,
+  "feedbackOhmsL1": 1000.0,
+  "feedbackOhmsL2": 10000.0,
+  "pots1": 367,
+  "pots2": 178,
+  "totalPots": 545,
+  "maxAbsV1": 7.090760483199123,
+  "chosenV2Range": [
+    -7.553982809848701,
+    8.283103938083409
+  ],
+  "minPairedGuardV": -0.03537279660581816,
+  "auditByVf": {
+    "0.50": {
+      "all4520Errors": 0,
+      "O": {
+        "losable": false,
+        "statesChecked": 880
+      },
+      "X": {
+        "losable": false,
+        "statesChecked": 199
+      }
+    },
+    "0.54": {
+      "all4520Errors": 0,
+      "O": {
+        "losable": false,
+        "statesChecked": 890
+      },
+      "X": {
+        "losable": false,
+        "statesChecked": 200
+      }
+    },
+    "0.58": {
+      "all4520Errors": 0,
+      "O": {
+        "losable": false,
+        "statesChecked": 894
+      },
+      "X": {
+        "losable": false,
+        "statesChecked": 199
+      }
+    },
+    "0.62": {
+      "all4520Errors": 0,
+      "O": {
+        "losable": false,
+        "statesChecked": 887
+      },
+      "X": {
+        "losable": false,
+        "statesChecked": 202
+      }
+    },
+    "0.68": {
+      "all4520Errors": 0,
+      "O": {
+        "losable": false,
+        "statesChecked": 844
+      },
+      "X": {
+        "losable": false,
+        "statesChecked": 193
+      }
+    }
+  }
+}

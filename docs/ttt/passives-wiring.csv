@@ -1,0 +1,256 @@
+ref,bloque,tipo,valor,nodo_a_anodo,nodo_b_catodo,funcion
+R1,RPD_0,resistor,4.7 kΩ,RAW_0,GND,Button pull-down
+R2,RS_0,resistor,1 kΩ,RAW_0,DB_0,Button RC series
+R3,CELL_0,resistor,330 Ω,X_0,CELL_0.LX,LED series
+R4,CELL_0,resistor,330 Ω,O_0,CELL_0.LO,LED series
+R5,RPD_1,resistor,4.7 kΩ,RAW_1,GND,Button pull-down
+R6,RS_1,resistor,1 kΩ,RAW_1,DB_1,Button RC series
+R7,CELL_1,resistor,330 Ω,X_1,CELL_1.LX,LED series
+R8,CELL_1,resistor,330 Ω,O_1,CELL_1.LO,LED series
+R9,RPD_2,resistor,4.7 kΩ,RAW_2,GND,Button pull-down
+R10,RS_2,resistor,1 kΩ,RAW_2,DB_2,Button RC series
+R11,CELL_2,resistor,330 Ω,X_2,CELL_2.LX,LED series
+R12,CELL_2,resistor,330 Ω,O_2,CELL_2.LO,LED series
+R13,RPD_3,resistor,4.7 kΩ,RAW_3,GND,Button pull-down
+R14,RS_3,resistor,1 kΩ,RAW_3,DB_3,Button RC series
+R15,CELL_3,resistor,330 Ω,X_3,CELL_3.LX,LED series
+R16,CELL_3,resistor,330 Ω,O_3,CELL_3.LO,LED series
+R17,RPD_4,resistor,4.7 kΩ,RAW_4,GND,Button pull-down
+R18,RS_4,resistor,1 kΩ,RAW_4,DB_4,Button RC series
+R19,CELL_4,resistor,330 Ω,X_4,CELL_4.LX,LED series
+R20,CELL_4,resistor,330 Ω,O_4,CELL_4.LO,LED series
+R21,RPD_5,resistor,4.7 kΩ,RAW_5,GND,Button pull-down
+R22,RS_5,resistor,1 kΩ,RAW_5,DB_5,Button RC series
+R23,CELL_5,resistor,330 Ω,X_5,CELL_5.LX,LED series
+R24,CELL_5,resistor,330 Ω,O_5,CELL_5.LO,LED series
+R25,RPD_6,resistor,4.7 kΩ,RAW_6,GND,Button pull-down
+R26,RS_6,resistor,1 kΩ,RAW_6,DB_6,Button RC series
+R27,CELL_6,resistor,330 Ω,X_6,CELL_6.LX,LED series
+R28,CELL_6,resistor,330 Ω,O_6,CELL_6.LO,LED series
+R29,RPD_7,resistor,4.7 kΩ,RAW_7,GND,Button pull-down
+R30,RS_7,resistor,1 kΩ,RAW_7,DB_7,Button RC series
+R31,CELL_7,resistor,330 Ω,X_7,CELL_7.LX,LED series
+R32,CELL_7,resistor,330 Ω,O_7,CELL_7.LO,LED series
+R33,RPD_8,resistor,4.7 kΩ,RAW_8,GND,Button pull-down
+R34,RS_8,resistor,1 kΩ,RAW_8,DB_8,Button RC series
+R35,CELL_8,resistor,330 Ω,X_8,CELL_8.LX,LED series
+R36,CELL_8,resistor,330 Ω,O_8,CELL_8.LO,LED series
+R37,RST_PU,resistor,10 kΩ,+5V,RESET_BAR,Power-on /CLR pull-up
+R38,RST_RS,resistor,1 kΩ,RESET_BAR,RST_NODE,Reset cap discharge limit
+R39,RL_WIN_X,resistor,330 Ω,WIN_X,L_WIN_X,LED current limit
+R40,RL_WIN_O,resistor,330 Ω,WIN_O,L_WIN_O,LED current limit
+R41,HN0,resistor,1 kΩ,V1_0,HN0.INM,Rf1 feedback
+R42,HN0,resistor,787 Ω,HN0.INP,GND,Rbal gain/bias balance (E96 1%)
+R43,HN0,resistor,4.7 kΩ,HN0.HRAW,GND,ReLU pull-down
+R44,HN1,resistor,1 kΩ,V1_1,HN1.INM,Rf1 feedback
+R45,HN1,resistor,1.15 kΩ,HN1.INP,GND,Rbal gain/bias balance (E96 1%)
+R46,HN1,resistor,4.7 kΩ,HN1.HRAW,GND,ReLU pull-down
+R47,HN2,resistor,1 kΩ,V1_2,HN2.INM,Rf1 feedback
+R48,HN2,resistor,1.05 kΩ,HN2.INP,GND,Rbal gain/bias balance (E96 1%)
+R49,HN2,resistor,4.7 kΩ,HN2.HRAW,GND,ReLU pull-down
+R50,HN3,resistor,1 kΩ,V1_3,HN3.INM,Rf1 feedback
+R51,HN3,resistor,845 Ω,HN3.INP,GND,Rbal gain/bias balance (E96 1%)
+R52,HN3,resistor,4.7 kΩ,HN3.HRAW,GND,ReLU pull-down
+R53,HN4,resistor,1 kΩ,V1_4,HN4.INM,Rf1 feedback
+R54,HN4,resistor,787 Ω,HN4.INP,GND,Rbal gain/bias balance (E96 1%)
+R55,HN4,resistor,4.7 kΩ,HN4.HRAW,GND,ReLU pull-down
+R56,HN5,resistor,1 kΩ,V1_5,HN5.INM,Rf1 feedback
+R57,HN5,resistor,845 Ω,HN5.INP,GND,Rbal gain/bias balance (E96 1%)
+R58,HN5,resistor,4.7 kΩ,HN5.HRAW,GND,ReLU pull-down
+R59,HN6,resistor,1 kΩ,V1_6,HN6.INM,Rf1 feedback
+R60,HN6,resistor,590 Ω,HN6.INP,GND,Rbal gain/bias balance (E96 1%)
+R61,HN6,resistor,4.7 kΩ,HN6.HRAW,GND,ReLU pull-down
+R62,HN7,resistor,1 kΩ,V1_7,HN7.INM,Rf1 feedback
+R63,HN7,resistor,931 Ω,HN7.INP,GND,Rbal gain/bias balance (E96 1%)
+R64,HN7,resistor,4.7 kΩ,HN7.HRAW,GND,ReLU pull-down
+R65,HN8,resistor,1 kΩ,V1_8,HN8.INM,Rf1 feedback
+R66,HN8,resistor,665 Ω,HN8.INP,GND,Rbal gain/bias balance (E96 1%)
+R67,HN8,resistor,4.7 kΩ,HN8.HRAW,GND,ReLU pull-down
+R68,HN9,resistor,1 kΩ,V1_9,HN9.INM,Rf1 feedback
+R69,HN9,resistor,931 Ω,HN9.INP,GND,Rbal gain/bias balance (E96 1%)
+R70,HN9,resistor,4.7 kΩ,HN9.HRAW,GND,ReLU pull-down
+R71,HN10,resistor,1 kΩ,V1_10,HN10.INM,Rf1 feedback
+R72,HN10,resistor,1.02 kΩ,HN10.INP,GND,Rbal gain/bias balance (E96 1%)
+R73,HN10,resistor,4.7 kΩ,HN10.HRAW,GND,ReLU pull-down
+R74,HN11,resistor,1 kΩ,V1_11,HN11.INM,Rf1 feedback
+R75,HN11,resistor,1.24 kΩ,HN11.INP,GND,Rbal gain/bias balance (E96 1%)
+R76,HN11,resistor,4.7 kΩ,HN11.HRAW,GND,ReLU pull-down
+R77,HN12,resistor,1 kΩ,V1_12,HN12.INM,Rf1 feedback
+R78,HN12,resistor,1.24 kΩ,HN12.INP,GND,Rbal gain/bias balance (E96 1%)
+R79,HN12,resistor,4.7 kΩ,HN12.HRAW,GND,ReLU pull-down
+R80,HN13,resistor,1 kΩ,V1_13,HN13.INM,Rf1 feedback
+R81,HN13,resistor,887 Ω,HN13.INP,GND,Rbal gain/bias balance (E96 1%)
+R82,HN13,resistor,4.7 kΩ,HN13.HRAW,GND,ReLU pull-down
+R83,HN14,resistor,1 kΩ,V1_14,HN14.INM,Rf1 feedback
+R84,HN14,resistor,845 Ω,HN14.INP,GND,Rbal gain/bias balance (E96 1%)
+R85,HN14,resistor,4.7 kΩ,HN14.HRAW,GND,ReLU pull-down
+R86,HN15,resistor,1 kΩ,V1_15,HN15.INM,Rf1 feedback
+R87,HN15,resistor,634 Ω,HN15.INP,GND,Rbal gain/bias balance (E96 1%)
+R88,HN15,resistor,4.7 kΩ,HN15.HRAW,GND,ReLU pull-down
+R89,HN16,resistor,1 kΩ,V1_16,HN16.INM,Rf1 feedback
+R90,HN16,resistor,511 Ω,HN16.INP,GND,Rbal gain/bias balance (E96 1%)
+R91,HN16,resistor,4.7 kΩ,HN16.HRAW,GND,ReLU pull-down
+R92,HN17,resistor,1 kΩ,V1_17,HN17.INM,Rf1 feedback
+R93,HN17,resistor,909 Ω,HN17.INP,GND,Rbal gain/bias balance (E96 1%)
+R94,HN17,resistor,4.7 kΩ,HN17.HRAW,GND,ReLU pull-down
+R95,HN18,resistor,1 kΩ,V1_18,HN18.INM,Rf1 feedback
+R96,HN18,resistor,887 Ω,HN18.INP,GND,Rbal gain/bias balance (E96 1%)
+R97,HN18,resistor,4.7 kΩ,HN18.HRAW,GND,ReLU pull-down
+R98,HN19,resistor,1 kΩ,V1_19,HN19.INM,Rf1 feedback
+R99,HN19,resistor,1.21 kΩ,HN19.INP,GND,Rbal gain/bias balance (E96 1%)
+R100,HN19,resistor,4.7 kΩ,HN19.HRAW,GND,ReLU pull-down
+R101,OUT0,resistor,10 kΩ,V2_0,OUT0.INM,Rf2 feedback
+R102,OUT0,resistor,324 Ω,OUT0.INP,GND,Rbal gain/bias balance (E96 1%)
+R103,OUT0,resistor,1 kΩ,OCC_0,OUT0.INM,Rf1 feedback
+R104,OUT1,resistor,10 kΩ,V2_1,OUT1.INM,Rf2 feedback
+R105,OUT1,resistor,523 Ω,OUT1.INP,GND,Rbal gain/bias balance (E96 1%)
+R106,OUT1,resistor,1 kΩ,OCC_1,OUT1.INM,Rf1 feedback
+R107,OUT2,resistor,10 kΩ,V2_2,OUT2.INM,Rf2 feedback
+R108,OUT2,resistor,1.15 kΩ,OUT2.INP,GND,Rbal gain/bias balance (E96 1%)
+R109,OUT2,resistor,1 kΩ,OCC_2,OUT2.INM,Rf1 feedback
+R110,OUT3,resistor,10 kΩ,V2_3,OUT3.INM,Rf2 feedback
+R111,OUT3,resistor,549 Ω,OUT3.INP,GND,Rbal gain/bias balance (E96 1%)
+R112,OUT3,resistor,1 kΩ,OCC_3,OUT3.INM,Rf1 feedback
+R113,OUT4,resistor,10 kΩ,V2_4,OUT4.INM,Rf2 feedback
+R114,OUT4,resistor,549 Ω,OUT4.INP,GND,Rbal gain/bias balance (E96 1%)
+R115,OUT4,resistor,1 kΩ,OCC_4,OUT4.INM,Rf1 feedback
+R116,OUT5,resistor,10 kΩ,V2_5,OUT5.INM,Rf2 feedback
+R117,OUT5,resistor,619 Ω,OUT5.INP,GND,Rbal gain/bias balance (E96 1%)
+R118,OUT5,resistor,1 kΩ,OCC_5,OUT5.INM,Rf1 feedback
+R119,OUT6,resistor,10 kΩ,V2_6,OUT6.INM,Rf2 feedback
+R120,OUT6,resistor,267 Ω,OUT6.INP,GND,Rbal gain/bias balance (E96 1%)
+R121,OUT6,resistor,1 kΩ,OCC_6,OUT6.INM,Rf1 feedback
+R122,OUT7,resistor,10 kΩ,V2_7,OUT7.INM,Rf2 feedback
+R123,OUT7,resistor,464 Ω,OUT7.INP,GND,Rbal gain/bias balance (E96 1%)
+R124,OUT7,resistor,1 kΩ,OCC_7,OUT7.INM,Rf1 feedback
+R125,OUT8,resistor,10 kΩ,V2_8,OUT8.INM,Rf2 feedback
+R126,OUT8,resistor,909 Ω,OUT8.INP,GND,Rbal gain/bias balance (E96 1%)
+R127,OUT8,resistor,1 kΩ,OCC_8,OUT8.INM,Rf1 feedback
+R128,WTA,resistor,22 kΩ,VMAX_RAW,-12V,WTA diode-OR pull-down to -12V
+R129,WTA,resistor,22 kΩ,WTA.VTH_RAW,-12V,WTA diode-OR pull-down to -12V
+R130,WTA,resistor,10 kΩ,WTA.OC_0,WIN_0,LM339 OC isolation
+R131,WTA,resistor,10 kΩ,+5V,WIN_0,WIN pull-up to +5V
+R132,WTA,resistor,10 kΩ,WTA.OC_1,WIN_1,LM339 OC isolation
+R133,WTA,resistor,10 kΩ,+5V,WIN_1,WIN pull-up to +5V
+R134,WTA,resistor,10 kΩ,WTA.OC_2,WIN_2,LM339 OC isolation
+R135,WTA,resistor,10 kΩ,+5V,WIN_2,WIN pull-up to +5V
+R136,WTA,resistor,10 kΩ,WTA.OC_3,WIN_3,LM339 OC isolation
+R137,WTA,resistor,10 kΩ,+5V,WIN_3,WIN pull-up to +5V
+R138,WTA,resistor,10 kΩ,WTA.OC_4,WIN_4,LM339 OC isolation
+R139,WTA,resistor,10 kΩ,+5V,WIN_4,WIN pull-up to +5V
+R140,WTA,resistor,10 kΩ,WTA.OC_5,WIN_5,LM339 OC isolation
+R141,WTA,resistor,10 kΩ,+5V,WIN_5,WIN pull-up to +5V
+R142,WTA,resistor,10 kΩ,WTA.OC_6,WIN_6,LM339 OC isolation
+R143,WTA,resistor,10 kΩ,+5V,WIN_6,WIN pull-up to +5V
+R144,WTA,resistor,10 kΩ,WTA.OC_7,WIN_7,LM339 OC isolation
+R145,WTA,resistor,10 kΩ,+5V,WIN_7,WIN pull-up to +5V
+R146,WTA,resistor,10 kΩ,WTA.OC_8,WIN_8,LM339 OC isolation
+R147,WTA,resistor,10 kΩ,+5V,WIN_8,WIN pull-up to +5V
+R148,AI_MOVE,resistor,4.7 kΩ,AI_RAW,GND,AI_MOVE pull-down
+R149,AI_MOVE,resistor,1 kΩ,AI_RAW,AI_DB,AI_MOVE RC series
+C1,CD_0,capacitor,1 uF,DB_0,GND,Button debounce
+C2,CD_1,capacitor,1 uF,DB_1,GND,Button debounce
+C3,CD_2,capacitor,1 uF,DB_2,GND,Button debounce
+C4,CD_3,capacitor,1 uF,DB_3,GND,Button debounce
+C5,CD_4,capacitor,1 uF,DB_4,GND,Button debounce
+C6,CD_5,capacitor,1 uF,DB_5,GND,Button debounce
+C7,CD_6,capacitor,1 uF,DB_6,GND,Button debounce
+C8,CD_7,capacitor,1 uF,DB_7,GND,Button debounce
+C9,CD_8,capacitor,1 uF,DB_8,GND,Button debounce
+C10,CRST,capacitor,100.00000000000001 nF,RESET_BAR,GND,Power-on reset (~1ms /CLR low)
+C11,AI_MOVE,capacitor,1 uF,AI_DB,GND,AI_MOVE debounce
+D1,HN0,1N4148,anodo->catodo,HN0.23,HN0.HRAW,ReLU half-wave
+D2,HN1,1N4148,anodo->catodo,HN1.23,HN1.HRAW,ReLU half-wave
+D3,HN2,1N4148,anodo->catodo,HN2.22,HN2.HRAW,ReLU half-wave
+D4,HN3,1N4148,anodo->catodo,HN3.23,HN3.HRAW,ReLU half-wave
+D5,HN4,1N4148,anodo->catodo,HN4.22,HN4.HRAW,ReLU half-wave
+D6,HN5,1N4148,anodo->catodo,HN5.23,HN5.HRAW,ReLU half-wave
+D7,HN6,1N4148,anodo->catodo,HN6.20,HN6.HRAW,ReLU half-wave
+D8,HN7,1N4148,anodo->catodo,HN7.21,HN7.HRAW,ReLU half-wave
+D9,HN8,1N4148,anodo->catodo,HN8.21,HN8.HRAW,ReLU half-wave
+D10,HN9,1N4148,anodo->catodo,HN9.23,HN9.HRAW,ReLU half-wave
+D11,HN10,1N4148,anodo->catodo,HN10.22,HN10.HRAW,ReLU half-wave
+D12,HN11,1N4148,anodo->catodo,HN11.22,HN11.HRAW,ReLU half-wave
+D13,HN12,1N4148,anodo->catodo,HN12.23,HN12.HRAW,ReLU half-wave
+D14,HN13,1N4148,anodo->catodo,HN13.23,HN13.HRAW,ReLU half-wave
+D15,HN14,1N4148,anodo->catodo,HN14.23,HN14.HRAW,ReLU half-wave
+D16,HN15,1N4148,anodo->catodo,HN15.23,HN15.HRAW,ReLU half-wave
+D17,HN16,1N4148,anodo->catodo,HN16.21,HN16.HRAW,ReLU half-wave
+D18,HN17,1N4148,anodo->catodo,HN17.23,HN17.HRAW,ReLU half-wave
+D19,HN18,1N4148,anodo->catodo,HN18.23,HN18.HRAW,ReLU half-wave
+D20,HN19,1N4148,anodo->catodo,HN19.23,HN19.HRAW,ReLU half-wave
+D21,OUT0,BAT85,anodo->catodo,OUT0.INP,GND,Symmetric op-amp input anti-backfeed clamp
+D22,OUT0,BAT85,anodo->catodo,GND,OUT0.INP,Symmetric op-amp input anti-backfeed clamp
+D23,OUT0,BAT85,anodo->catodo,OUT0.INM,GND,Symmetric op-amp input anti-backfeed clamp
+D24,OUT0,BAT85,anodo->catodo,GND,OUT0.INM,Symmetric op-amp input anti-backfeed clamp
+D25,OUT1,BAT85,anodo->catodo,OUT1.INP,GND,Symmetric op-amp input anti-backfeed clamp
+D26,OUT1,BAT85,anodo->catodo,GND,OUT1.INP,Symmetric op-amp input anti-backfeed clamp
+D27,OUT1,BAT85,anodo->catodo,OUT1.INM,GND,Symmetric op-amp input anti-backfeed clamp
+D28,OUT1,BAT85,anodo->catodo,GND,OUT1.INM,Symmetric op-amp input anti-backfeed clamp
+D29,OUT2,BAT85,anodo->catodo,OUT2.INP,GND,Symmetric op-amp input anti-backfeed clamp
+D30,OUT2,BAT85,anodo->catodo,GND,OUT2.INP,Symmetric op-amp input anti-backfeed clamp
+D31,OUT2,BAT85,anodo->catodo,OUT2.INM,GND,Symmetric op-amp input anti-backfeed clamp
+D32,OUT2,BAT85,anodo->catodo,GND,OUT2.INM,Symmetric op-amp input anti-backfeed clamp
+D33,OUT3,BAT85,anodo->catodo,OUT3.INP,GND,Symmetric op-amp input anti-backfeed clamp
+D34,OUT3,BAT85,anodo->catodo,GND,OUT3.INP,Symmetric op-amp input anti-backfeed clamp
+D35,OUT3,BAT85,anodo->catodo,OUT3.INM,GND,Symmetric op-amp input anti-backfeed clamp
+D36,OUT3,BAT85,anodo->catodo,GND,OUT3.INM,Symmetric op-amp input anti-backfeed clamp
+D37,OUT4,BAT85,anodo->catodo,OUT4.INP,GND,Symmetric op-amp input anti-backfeed clamp
+D38,OUT4,BAT85,anodo->catodo,GND,OUT4.INP,Symmetric op-amp input anti-backfeed clamp
+D39,OUT4,BAT85,anodo->catodo,OUT4.INM,GND,Symmetric op-amp input anti-backfeed clamp
+D40,OUT4,BAT85,anodo->catodo,GND,OUT4.INM,Symmetric op-amp input anti-backfeed clamp
+D41,OUT5,BAT85,anodo->catodo,OUT5.INP,GND,Symmetric op-amp input anti-backfeed clamp
+D42,OUT5,BAT85,anodo->catodo,GND,OUT5.INP,Symmetric op-amp input anti-backfeed clamp
+D43,OUT5,BAT85,anodo->catodo,OUT5.INM,GND,Symmetric op-amp input anti-backfeed clamp
+D44,OUT5,BAT85,anodo->catodo,GND,OUT5.INM,Symmetric op-amp input anti-backfeed clamp
+D45,OUT6,BAT85,anodo->catodo,OUT6.INP,GND,Symmetric op-amp input anti-backfeed clamp
+D46,OUT6,BAT85,anodo->catodo,GND,OUT6.INP,Symmetric op-amp input anti-backfeed clamp
+D47,OUT6,BAT85,anodo->catodo,OUT6.INM,GND,Symmetric op-amp input anti-backfeed clamp
+D48,OUT6,BAT85,anodo->catodo,GND,OUT6.INM,Symmetric op-amp input anti-backfeed clamp
+D49,OUT7,BAT85,anodo->catodo,OUT7.INP,GND,Symmetric op-amp input anti-backfeed clamp
+D50,OUT7,BAT85,anodo->catodo,GND,OUT7.INP,Symmetric op-amp input anti-backfeed clamp
+D51,OUT7,BAT85,anodo->catodo,OUT7.INM,GND,Symmetric op-amp input anti-backfeed clamp
+D52,OUT7,BAT85,anodo->catodo,GND,OUT7.INM,Symmetric op-amp input anti-backfeed clamp
+D53,OUT8,BAT85,anodo->catodo,OUT8.INP,GND,Symmetric op-amp input anti-backfeed clamp
+D54,OUT8,BAT85,anodo->catodo,GND,OUT8.INP,Symmetric op-amp input anti-backfeed clamp
+D55,OUT8,BAT85,anodo->catodo,OUT8.INM,GND,Symmetric op-amp input anti-backfeed clamp
+D56,OUT8,BAT85,anodo->catodo,GND,OUT8.INM,Symmetric op-amp input anti-backfeed clamp
+D57,WTA,1N4148,anodo->catodo,V2_0,VMAX_RAW,WTA max / threshold drop
+D58,WTA,1N4148,anodo->catodo,V2_1,VMAX_RAW,WTA max / threshold drop
+D59,WTA,1N4148,anodo->catodo,V2_2,VMAX_RAW,WTA max / threshold drop
+D60,WTA,1N4148,anodo->catodo,V2_3,VMAX_RAW,WTA max / threshold drop
+D61,WTA,1N4148,anodo->catodo,V2_4,VMAX_RAW,WTA max / threshold drop
+D62,WTA,1N4148,anodo->catodo,V2_5,VMAX_RAW,WTA max / threshold drop
+D63,WTA,1N4148,anodo->catodo,V2_6,VMAX_RAW,WTA max / threshold drop
+D64,WTA,1N4148,anodo->catodo,V2_7,VMAX_RAW,WTA max / threshold drop
+D65,WTA,1N4148,anodo->catodo,V2_8,VMAX_RAW,WTA max / threshold drop
+D66,WTA,1N4148,anodo->catodo,VMAX,WTA.VTH_RAW,WTA max / threshold drop
+D67,WTA,BAT85,anodo->catodo,GND,WIN_0,WIN negative clamp (74HC protection)
+D68,WTA,BAT85,anodo->catodo,GND,WIN_1,WIN negative clamp (74HC protection)
+D69,WTA,BAT85,anodo->catodo,GND,WIN_2,WIN negative clamp (74HC protection)
+D70,WTA,BAT85,anodo->catodo,GND,WIN_3,WIN negative clamp (74HC protection)
+D71,WTA,BAT85,anodo->catodo,GND,WIN_4,WIN negative clamp (74HC protection)
+D72,WTA,BAT85,anodo->catodo,GND,WIN_5,WIN negative clamp (74HC protection)
+D73,WTA,BAT85,anodo->catodo,GND,WIN_6,WIN negative clamp (74HC protection)
+D74,WTA,BAT85,anodo->catodo,GND,WIN_7,WIN negative clamp (74HC protection)
+D75,WTA,BAT85,anodo->catodo,GND,WIN_8,WIN negative clamp (74HC protection)
+LED1,CELL_0,green (X),anodo->catodo,CELL_0.LX,GND,indicador
+LED2,CELL_0,red (O),anodo->catodo,CELL_0.LO,GND,indicador
+LED3,CELL_1,green (X),anodo->catodo,CELL_1.LX,GND,indicador
+LED4,CELL_1,red (O),anodo->catodo,CELL_1.LO,GND,indicador
+LED5,CELL_2,green (X),anodo->catodo,CELL_2.LX,GND,indicador
+LED6,CELL_2,red (O),anodo->catodo,CELL_2.LO,GND,indicador
+LED7,CELL_3,green (X),anodo->catodo,CELL_3.LX,GND,indicador
+LED8,CELL_3,red (O),anodo->catodo,CELL_3.LO,GND,indicador
+LED9,CELL_4,green (X),anodo->catodo,CELL_4.LX,GND,indicador
+LED10,CELL_4,red (O),anodo->catodo,CELL_4.LO,GND,indicador
+LED11,CELL_5,green (X),anodo->catodo,CELL_5.LX,GND,indicador
+LED12,CELL_5,red (O),anodo->catodo,CELL_5.LO,GND,indicador
+LED13,CELL_6,green (X),anodo->catodo,CELL_6.LX,GND,indicador
+LED14,CELL_6,red (O),anodo->catodo,CELL_6.LO,GND,indicador
+LED15,CELL_7,green (X),anodo->catodo,CELL_7.LX,GND,indicador
+LED16,CELL_7,red (O),anodo->catodo,CELL_7.LO,GND,indicador
+LED17,CELL_8,green (X),anodo->catodo,CELL_8.LX,GND,indicador
+LED18,CELL_8,red (O),anodo->catodo,CELL_8.LO,GND,indicador
+LED19,LED_WIN_X,green,anodo->catodo,L_WIN_X,GND,indicador
+LED20,LED_WIN_O,red,anodo->catodo,L_WIN_O,GND,indicador
